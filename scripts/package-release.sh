@@ -20,4 +20,4 @@ mkdir -p dist
 zip=dist/VDeskLayout-$version.zip
 rm -f "$zip"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
-shasum -a 256 "$zip" | tee "$zip.sha256"
+(cd dist && shasum -a 256 "${zip:t}" | tee "${zip:t}.sha256")
