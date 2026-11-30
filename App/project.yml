@@ -1,0 +1,36 @@
+name: VDeskLayout
+options:
+  bundleIdPrefix: no.cortado
+  deploymentTarget:
+    macOS: "27.0"
+packages:
+  VDeskCore:
+    path: ..
+targets:
+  VDeskLayout:
+    type: application
+    platform: macOS
+    sources: [VDeskLayout]
+    configFiles:
+      Debug: Signing.xcconfig
+      Release: Signing.xcconfig
+    dependencies:
+      - package: VDeskCore
+        product: VDeskCore
+    info:
+      path: VDeskLayout/Info.plist
+      properties:
+        LSUIElement: true
+        CFBundleDisplayName: VDeskLayout
+        CFBundleShortVersionString: "0.1.1"
+        CFBundleVersion: "2"
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: "© 2026 Rune Smistad"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: no.cortado.VDeskLayout
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: NO

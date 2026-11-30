@@ -1,0 +1,49 @@
+# Verifisering mot ekte apper
+
+Resultater fra `vdesk move` på utviklerens Mac. Oppdateres når macOS eller appene oppdateres.
+
+**Miljø:** macOS 27.2.1, Xcode 27.2, skjerm LS49C95xU (lokk lukket), 16 skrivebord, SIP på.
+
+| Dato | App | Bundle-ID | Metode | Resultat | Merknad |
+|---|---|---|---|---|---|
+| 2026-11-25 | testwindow (eget hjelpeprogram) | – | bridged | ✅ flyttet til skrivebord 3 | ingen tillatelser trengs |
+| 2026-11-25 | Finder | `com.apple.finder` | bridged | ✅ 3 vindu(er) til skrivebord 16 og tilbake | `scripts/verify-real-apps.sh` |
+| 2026-11-25 | Safari | `com.apple.Safari` | bridged | ✅ 5 vindu(er) til skrivebord 16 og tilbake | `scripts/verify-real-apps.sh` |
+| 2026-11-25 | Outlook | `com.microsoft.Outlook` | bridged | ✅ 2 vindu(er) til skrivebord 16 og tilbake | `scripts/verify-real-apps.sh` |
+| 2026-11-25 | Teams | `com.microsoft.teams2` | bridged | ✅ 1 vindu(er) til skrivebord 16 og tilbake | `scripts/verify-real-apps.sh` |
+| 2026-11-25 | Slack | `com.tinyspeck.slackmacgap` | bridged | ✅ 1 vindu(er) til skrivebord 16 og tilbake | `scripts/verify-real-apps.sh` |
+| 2026-11-25 | PowerPoint | `com.microsoft.Powerpoint` | bridged | ✅ 2 vindu(er) til skrivebord 16 og tilbake | `scripts/verify-real-apps.sh` |
+| 2026-11-25 | Finder (per vindu) | `com.apple.finder` | bridged | ✅ 3 vinduer fra skrivebord 16 tilbake til 6/7/6; «hele appen» samlet dem på 6 | `vdesk save --only` + `apply [--whole-app]` |
+
+## Manuell sjekkliste (`TEST_CHECKLIST.md`) – 2026-11-26, bare MacBook (Built-in Retina Display, 16 skrivebord, automatisk omorganisering av)
+
+Kontrollert med `scripts/restore-baseline.sh save` før og etter hver test (45 vinduer, sammenlignet på stabil Space-ID).
+
+| # | Resultat | Merknad |
+|---|---|---|
+| 1 | ✅ | «Skjerm: Built-in Retina Display» (MacBook i stedet for pult) |
+| 2 | ✅ | 21 apper, ekstra skrivebord vist for apper med vinduer flere steder |
+| 3 | ✅ | Claude, Bilder, Forhåndsvisning (5 vinduer) og Telegram flyttet for hånd; alt tilbake nøyaktig; nytt Finder-vindu til hovedskrivebordet |
+| 4 | ✅ | Per vindu etter «hele appen»: alle vinduer tilbake til hvert sitt skrivebord |
+| 5 | ✅ | Finder, Safari, Kalender, Forhåndsvisning, PowerPoint samlet på hovedskrivebordet |
+| 9 | ✅ | Klokke avsluttet, startet og lagt på skrivebord 4 |
+| 10 | ✅ | Avbryt: ingenting flyttet |
+| 13 | ✅ | Advarsel om Dock-tilordning for 6 apper; Telegram ble likevel liggende riktig |
+| 15 | ✅ | Likt navn avvist, nytt navn, slett med bekreftelse, oppdater |
+| 18 | ✅ | Alle symboler ok, bridged tilgjengelig |
+| 6 | ✅ | 2026-11-30, 0.1.1: pult → koble fra (lagret «Macbook jobb») → koble til → «standard 49 jobb»: alle 49 vinduer nøyaktig tilbake (Klokke var avsluttet underveis) |
+| 7 | ✅ | 2026-11-30, 0.1.1: møterom utvidet (MacBook + SAMSUNG, skrivebord 17 på projektor): alle 46 vinduer tilbake etter manuell flytting, også de 5 på projektoren |
+| 8 | ✅ | 2026-11-30, 0.1.1: speilet: bekreftelse for annen skjerm vist, 41 vinduer på riktig skrivebord via nummer, de 5 fra skrivebord 17 listet som «Skrivebord 17 finnes ikke (det er 16)». Speilet skjerm vises som «SAMSUNG» |
+| 11, 12, 14 | ⏳ | Dekket av enhetstester, ikke kjørt i appen |
+| 16 | ⏳ | Krever Tilgjengelighet |
+| 17 | ⏳ | Krever utlogging |
+
+Funn: dialogene viste tomt standardikon. Rettet: app-ikon fra menylinjesymbolet (`scripts/make-icon.swift`).
+
+## Funn
+- Teams, Slack, VS Code, Claude, Evernote, Miro og Telegram har **usynlige hjelpevinduer** (f.eks. 500×500 og 800×600) som ligger først i vinduslisten og ikke hører til noe skrivebord. Øyeblikksbildet må bruke det fremste vinduet *som ligger på et skrivebord*, og flyttingen må hoppe over vinduer uten skrivebord.
+
+- Chrome og Excel kjørte ikke under testen og er ikke verifisert ennå.
+- Ingen tillatelser (Tilgjengelighet/Skjermopptak) var gitt. Bridged trenger dem ikke.
+
+- Musetrikset (`--method drag`) er ikke verifisert: krever Tilgjengelighet for Terminal. Uten tillatelse gir det `failed("Mangler Tilgjengelighet")` som forventet. Testes i appen (oppgave 7).

@@ -1,0 +1,9 @@
+// Signing. Without App/Local.xcconfig the app is signed ad hoc ("Sign to Run Locally"),
+// which works but makes macOS forget the Accessibility permission after every rebuild.
+// Create App/Local.xcconfig (gitignored) with your Personal Team for a stable signature:
+//   DEVELOPMENT_TEAM = XXXXXXXXXX
+//   CODE_SIGN_IDENTITY = Apple Development
+//   CODE_SIGN_STYLE = Automatic
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+#include? "Local.xcconfig"
