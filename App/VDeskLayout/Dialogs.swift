@@ -72,6 +72,13 @@ enum Dialogs {
             }
         }
         for item in summary.unresolved { lines.append("✗ \(item.entry.appName) – \(item.reason)") }
+        if summary.framedCount > 0 {
+            lines.append("")
+            lines.append("\(summary.framedCount) \(summary.framedCount == 1 ? "vindu" : "vinduer") fikk størrelse og posisjon")
+        } else if let note = summary.frameNote {
+            lines.append("")
+            lines.append("Størrelse ikke satt: \(note)")
+        }
         if !summary.dockBindingWarnings.isEmpty {
             lines.append("")
             lines.append("Tilordnet et fast skrivebord i Dock (kan flytte seg tilbake): "

@@ -41,7 +41,7 @@ public enum Snapshotter {
             // Windows on exactly one normal desktop, front to back.
             let placements: [WindowPlacement] = windowSpaces.compactMap { item in
                 guard item.on.count == 1, let d = desktops.first(where: { $0.id == item.on[0] }) else { return nil }
-                return WindowPlacement(windowID: item.window.id, desktop: ref(d))
+                return WindowPlacement(windowID: item.window.id, desktop: ref(d), frame: item.window.frame.map(Frame.init))
             }
             if let front = placements.first {
                 entries.append(LayoutEntry(bundleID: app.bundleID, appName: app.name,

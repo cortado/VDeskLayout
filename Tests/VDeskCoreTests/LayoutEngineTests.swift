@@ -233,4 +233,92 @@ import Testing
                                    unresolved: [unresolved], dockBindingWarnings: [])
         #expect(summary.headline == "1 flyttet, 0 startet, 1 feilet")
     }
+
+    // MARK: - Frames
+
+    let saved = Frame(x: 100, y: 30, width: 1600, height: 1000)
+
+    func framedEntry(_ bundleID: String, desktop: Int, windowID: UInt32) -> LayoutEntry {
+        let ref = DesktopRef(displayUUID: "D1", indexOnDisplay: desktop, globalNumber: desktop)
+        return LayoutEntry(bundleID: bundleID, appName: bundleID.uppercased(), desktop: ref,
+                           windows: [WindowPlacement(windowID: windowID, desktop: ref, frame: saved)])
+    }
+
+    func framingEngine(_ frames: FrameSetting?, reason: String = "slått av i Innstillinger",
+                       launcher: FakeLauncher? = nil) -> LayoutEngine {
+        LayoutEngine(spaces: fake, mover: FakeMover(spaces: fake), launcher: launcher ?? FakeLauncher(spaces: fake),
+                     boundBundleIDs: { [] }, launchTimeout: .seconds(2), pollInterval: .milliseconds(50),
+                     launchSettle: .milliseconds(300), frames: frames, framesOffReason: reason)
+    }
+
+    @Test func applySetsSavedFrameAfterMove() async {
+        fake.addApp(pid: 1, bundleID: "a", name: "A", windows: [(1, [101])])
+        let frames = FakeFrameSetter()
+        let e = framingEngine(frames)
+        let summary = await e.apply(e.plan(layout([framedEntry("a", desktop: 3, windowID: 1)])), launch: [])
+        #expect(frames.calls.map(\.window) == [1])
+        #expect(frames.calls.first?.frame == saved.rect)
+        #expect(summary.framedCount == 1)
+        #expect(summary.frameNote == nil)
+    }
+
+    @Test func applySkipsFramesOnOtherDisplays() async {
+        fake.addApp(pid: 1, bundleID: "a", name: "A", windows: [(1, [101])])
+        let frames = FakeFrameSetter()
+        let e = framingEngine(frames)
+        var other = layout([framedEntry("a", desktop: 3, windowID: 1)])
+        other.displaySet = DisplaySet([DisplayInfo(uuid: "OTHER", name: "Projektor")])
+        let summary = await e.apply(e.plan(other), launch: [])
+        #expect(frames.calls.isEmpty)
+        #expect(summary.frameNote == "annen skjerm")
+        #expect(summary.results.first?.outcome == .ok)
+    }
+
+    @Test func applyWithoutSetterReportsReason() async {
+        fake.addApp(pid: 1, bundleID: "a", name: "A", windows: [(1, [101])])
+        let e = framingEngine(nil, reason: "mangler Tilgjengelighet")
+        let summary = await e.apply(e.plan(layout([framedEntry("a", desktop: 3, windowID: 1)])), launch: [])
+        #expect(summary.frameNote == "mangler Tilgjengelighet")
+        #expect(summary.framedCount == 0)
+    }
+
+    @Test func applyWithoutSavedFramesSetsNothing() async {
+        fake.addApp(pid: 1, bundleID: "a", name: "A", windows: [(1, [101])])
+        let frames = FakeFrameSetter()
+        let e = framingEngine(frames)
+        let summary = await e.apply(e.plan(layout([entry("a", "A", desktop: 3)])), launch: [])
+        #expect(frames.calls.isEmpty)
+        #expect(summary.frameNote == nil)
+        #expect(summary.framedCount == 0)
+    }
+
+    @Test func applyFramesLaunchedSingleWindowApp() async {
+        let launcher = FakeLauncher(spaces: fake)
+        launcher.behaviors["a"] = .appear(pid: 5, name: "A", windows: [(50, [101])], after: .milliseconds(50))
+        let frames = FakeFrameSetter()
+        let e = framingEngine(frames, launcher: launcher)
+        let summary = await e.apply(e.plan(layout([framedEntry("a", desktop: 3, windowID: 1)])), launch: ["a"])
+        #expect(frames.calls.map(\.window) == [50])
+        #expect(summary.framedCount == 1)
+    }
+
+    @Test func applyCountsOnlySuccessfulFrames() async {
+        fake.addApp(pid: 1, bundleID: "a", name: "A", windows: [(1, [101])])
+        let frames = FakeFrameSetter()
+        frames.failing = [1]
+        let e = framingEngine(frames)
+        let summary = await e.apply(e.plan(layout([framedEntry("a", desktop: 3, windowID: 1)])), launch: [])
+        #expect(summary.framedCount == 0)
+        #expect(summary.results.first?.outcome == .ok)
+        #expect(summary.frameNote == "fant ikke vinduene")
+    }
+
+    @Test func applyFramesWindowAlreadyOnTarget() async {
+        fake.addApp(pid: 1, bundleID: "a", name: "A", windows: [(1, [103])])
+        let frames = FakeFrameSetter()
+        let e = framingEngine(frames)
+        let summary = await e.apply(e.plan(layout([framedEntry("a", desktop: 3, windowID: 1)])), launch: [])
+        #expect(frames.calls.map(\.window) == [1])
+        #expect(summary.framedCount == 1)
+    }
 }

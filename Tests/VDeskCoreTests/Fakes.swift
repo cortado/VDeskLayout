@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 @testable import VDeskCore
 
 /// In-memory stand-in for the WindowServer. Thread-safe so async engine code can mutate it.
@@ -46,6 +47,14 @@ final class FakeSpaces: SpaceQuerying, @unchecked Sendable {
     }
 
     func setSpaces(ofWindow id: UInt32, _ spaces: [UInt64]) { locked { _windowSpaces[id] = spaces } }
+
+    func setFrame(ofWindow id: UInt32, _ frame: CGRect) {
+        locked {
+            for (pid, list) in _windows {
+                _windows[pid] = list.map { $0.id == id ? WindowInfo(id: id, pid: pid, frame: frame) : $0 }
+            }
+        }
+    }
 
     // MARK: SpaceQuerying
 
@@ -97,5 +106,71 @@ final class FakeLauncher: AppLaunching, @unchecked Sendable {
                 spaces.addApp(pid: pid, bundleID: bundleID, name: name, windows: windows)
             }
         }
+    }
+}
+
+/// Office document lists per bundle ID; nil = the reading fails.
+final class FakeDocumentReader: OfficeDocumentReading, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _docs: [String: [OfficeDocument]?] = [:]
+    func set(_ bundleID: String, _ docs: [OfficeDocument]?) { lock.withLock { _docs[bundleID] = .some(docs) } }
+    func documents(bundleID: String) async -> [OfficeDocument]? { lock.withLock { _docs[bundleID] ?? nil } }
+}
+
+/// AX windows per pid.
+final class FakeWindowReader: OfficeWindowReading, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _windows: [Int32: [OfficeWindow]] = [:]
+    func set(_ pid: Int32, _ windows: [OfficeWindow]) { lock.withLock { _windows[pid] = windows } }
+    func add(_ pid: Int32, _ window: OfficeWindow) { lock.withLock { _windows[pid, default: []].append(window) } }
+    func windows(pid: Int32) -> [OfficeWindow] { lock.withLock { _windows[pid] ?? [] } }
+}
+
+/// Opens a document: after `delay`, adds a window titled like the document (and the app, if missing).
+final class FakeOpener: DocumentOpening, @unchecked Sendable {
+    private let lock = NSLock()
+    let spaces: FakeSpaces
+    let windows: FakeWindowReader
+    let pid: Int32
+    let bundleID: String
+    var delay: Duration = .zero
+    var never = false
+    var nextWindowID: UInt32 = 900
+    private var _opened: [String] = []
+    var opened: [String] { lock.withLock { _opened } }
+
+    init(spaces: FakeSpaces, windows: FakeWindowReader, pid: Int32, bundleID: String) {
+        self.spaces = spaces
+        self.windows = windows
+        self.pid = pid
+        self.bundleID = bundleID
+    }
+
+    func open(fullName: String, bundleID: String) async -> Bool {
+        lock.withLock { _opened.append(fullName) }
+        if never { return true }
+        let id = lock.withLock { () -> UInt32 in nextWindowID += 1; return nextWindowID }
+        let title = ((fullName as NSString).lastPathComponent as NSString).deletingPathExtension
+        let pid = self.pid, delay = self.delay
+        Task {
+            try? await Task.sleep(for: delay)
+            if !self.spaces.regularApps().contains(where: { $0.pid == pid }) {
+                self.spaces.addApp(pid: pid, bundleID: self.bundleID, name: "Excel", windows: [])
+            }
+            self.spaces.setSpaces(ofWindow: id, [self.spaces.desktop(1).id])
+            self.windows.add(pid, OfficeWindow(id: id, title: title, frame: CGRect(x: 0, y: 30, width: 819, height: 410)))
+        }
+        return true
+    }
+}
+
+final class FakeFrameSetter: FrameSetting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _calls: [(window: UInt32, frame: CGRect)] = []
+    var failing: Set<UInt32> = []
+    var calls: [(window: UInt32, frame: CGRect)] { lock.withLock { _calls } }
+    func setFrame(_ frame: CGRect, window: UInt32, pid: Int32) -> Bool {
+        lock.withLock { _calls.append((window, frame)) }
+        return !failing.contains(window)
     }
 }

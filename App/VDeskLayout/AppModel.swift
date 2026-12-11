@@ -11,6 +11,7 @@ enum SettingKey {
     static let windowMode = "windowMode"
     static let launchPolicy = "launchPolicy"
     static let allowDrag = "allowDrag"
+    static let restoreFrames = "restoreFrames"
 }
 
 /// Owns the store and the engine; every menu action goes through here.
@@ -20,8 +21,13 @@ final class AppModel: ObservableObject {
     @Published private(set) var displaySet = DisplaySet([])
     @Published private(set) var isApplying = false
 
+    /// Office window memory (v2-beta), off by default.
+    let windowMemory = WindowMemoryController()
+
     private let store = LayoutStore(directory: LayoutStore.defaultDirectory())
     private let spaces = SystemSpaceService()
+    /// Kept between applies so each app's windows are scanned once, not on every apply.
+    private let windowReader = AXOfficeWindowReader()
     private var screenObserver: NSObjectProtocol?
     private var reportedCorruptFile: URL?
 
@@ -30,6 +36,7 @@ final class AppModel: ObservableObject {
             SettingKey.windowMode: WindowMode.perWindow.rawValue,
             SettingKey.launchPolicy: LaunchPolicy.ask.rawValue,
             SettingKey.allowDrag: true,
+            SettingKey.restoreFrames: true,
         ])
         refresh()
         screenObserver = NotificationCenter.default.addObserver(
@@ -118,8 +125,13 @@ final class AppModel: ObservableObject {
         let policy = LaunchPolicy(rawValue: defaults.string(forKey: SettingKey.launchPolicy) ?? "") ?? .ask
         let allowDrag = defaults.bool(forKey: SettingKey.allowDrag)
 
+        // Saved frames need Accessibility; never prompt here, only report why frames were not set.
+        let wantsFrames = defaults.bool(forKey: SettingKey.restoreFrames)
+        let trusted = OfficePermissions.accessibility(prompt: false)
+        let frames: FrameSetting? = wantsFrames && trusted ? AXFrameSetter(reader: windowReader) : nil
+        let framesOffReason = wantsFrames ? "mangler Tilgjengelighet" : "slått av i Innstillinger"
         let engine = LayoutEngine(spaces: spaces, mover: Movers.system(spaces: spaces, allowDrag: allowDrag),
-                                  launcher: SystemAppLauncher())
+                                  launcher: SystemAppLauncher(), frames: frames, framesOffReason: framesOffReason)
         let plan = engine.plan(layout)
         let selected: Set<String>
         if let preselected = policy.preselected(plan) {

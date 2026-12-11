@@ -48,7 +48,7 @@ public struct SystemSpaceService: SpaceQuerying {
                   let boundsDict = info[kCGWindowBounds as String] as? NSDictionary,
                   let bounds = CGRect(dictionaryRepresentation: boundsDict),
                   bounds.width > 100, bounds.height > 100 else { return nil }
-            return WindowInfo(id: id, pid: pid)
+            return WindowInfo(id: id, pid: pid, frame: bounds)
         }
     }
 

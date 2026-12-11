@@ -47,3 +47,37 @@ Funn: dialogene viste tomt standardikon. Rettet: app-ikon fra menylinjesymbolet 
 - Ingen tillatelser (Tilgjengelighet/Skjermopptak) var gitt. Bridged trenger dem ikke.
 
 - Musetrikset (`--method drag`) er ikke verifisert: krever Tilgjengelighet for Terminal. Uten tillatelse gir det `failed("Mangler Tilgjengelighet")` som forventet. Testes i appen (oppgave 7).
+
+## Vindusminne (v2-beta) – 2026-12-10
+
+**Test med throwaway-apper før bygging** (Word 2 vinduer på skrivebord 11, Excel 2 på 9, PowerPoint startvindu på 10; aktivt skrivebord 15):
+
+| Spørsmål | Resultat |
+|---|---|
+| `kAXWindowsAttribute` for vinduer på andre skrivebord | 0 vinduer |
+| `_AXUIElementCreateWithRemoteToken` (element-ID 0–3000) | alle 5 vinduer, med tittel, ramme og vindus-ID |
+| `AXDocument` for Office | tom for alle; kan ikke brukes |
+| Apple Events `get {name, full name} of every document/workbook` | ✅ fulle SharePoint/OneDrive-adresser |
+| `AXPosition` på vindu på annet skrivebord | ✅ flyttet og satt tilbake; vinduet ble på sitt skrivebord, aktivt skrivebord uendret |
+| `open -a "Microsoft Excel" <https-URL>` | ✅ åpnet i Excel (ikke nettleser) på ~1 s, liten standardramme |
+
+**Manuell sjekkliste med v2-beta (Apple Development-signert lokal installasjon):**
+
+| # | Resultat | Merknad |
+|---|---|---|
+| 19 | ✅ | Excel ⌘Q med v0.4 og v0.5 på skrivebord 6 → startet igjen → Gjenopprett fra varselet. Begge tilbake med nøyaktig samme ramme (2065×1296 @ 0,30 og 2075×1351 @ 3006,30). Varselet ble vist som banner og oversett; endret til varselstil som blir stående. |
+| 25 | ✅ (foreløpig) | 0,38 s CPU de første minuttene etter oppstart inkl. vindussøk; 1,4 s på 10 min inkl. gjenoppretting (~0,2 %). |
+| 20 | ✅ | Ett dokument lukket med ⌘W, ventet, ⌘Q: bare det andre ble tilbudt og gjenopprettet. |
+| 21 | ✅ | 2026-12-11: omstart av Mac (uten «åpne vinduer igjen»): Word og Excel gjenopprettet fra menyen. |
+| 22 | ✅ | Sett på møterom (MacBook + PN-E559), gjenopprettet ved pult (LS49C95xU): riktig skrivebord, størrelse ikke satt (1512×899 beholdt). |
+| 24 | ✅ | Ingen tillatelsesdialog ved oppstart etter reinstallasjon og omstart. |
+| 23 | ⏳ | |
+
+**Funn under testen:** Et vindussøk gjort før Tilgjengelighet var gitt, ble hurtigbufret som tomt for alltid, så ingen dokumenter fikk plassering. Rettet med `WindowScanPolicy` (testet).
+
+## Størrelse og posisjon i oppsett (2026-12-11)
+
+- **Test 26 bestått:** «49 jobb m/dev» på pulten: 22 apper flyttet, 0 feilet, «27 vinduer fikk størrelse og posisjon». Claude og Copilot fikk tilbake lagret størrelse.
+- **Test 27 bestått:** samme oppsett på annen skjerm: alle 22 flyttet, «Størrelse ikke satt: annen skjerm».
+- **Test 28 bestått:** innstillingen av gir «Størrelse ikke satt: slått av i Innstillinger».
+- **Test 23 bestått:** vindusminne av → window-memory.json og .bak slettet, oppsett urørt. Hele sjekklisten 19–28 er nå bestått.

@@ -71,9 +71,11 @@ struct DiagnosticsView: View {
 
 struct SettingsView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var memory: WindowMemoryController
     @AppStorage(SettingKey.windowMode) private var windowMode = WindowMode.perWindow.rawValue
     @AppStorage(SettingKey.launchPolicy) private var launchPolicy = LaunchPolicy.ask.rawValue
     @AppStorage(SettingKey.allowDrag) private var allowDrag = true
+    @AppStorage(SettingKey.restoreFrames) private var restoreFrames = true
 
     var body: some View {
         Form {
@@ -90,6 +92,10 @@ struct SettingsView: View {
                 Text("Start aldri").tag(LaunchPolicy.never.rawValue)
             }
 
+            Toggle("Sett størrelse og posisjon", isOn: $restoreFrames)
+            Text("Gir vinduene samme størrelse og plassering som da oppsettet ble lagret, når skjermene er de samme. Krever Tilgjengelighet. Oppsett lagret før versjon 2.0 må oppdateres én gang.")
+                .font(.caption).foregroundStyle(.secondary)
+
             Toggle("Reserve-flytting med musetriks", isOn: $allowDrag)
             Text("Brukes bare når vanlig flytting feiler. Krever Tilgjengelighet, og tar kort over mus og skjerm.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -97,9 +103,45 @@ struct SettingsView: View {
             Toggle("Start ved innlogging", isOn: Binding(
                 get: { model.launchAtLogin },
                 set: { model.launchAtLogin = $0 }))
+            Section("Vindusminne") {
+                Toggle("Husk Office-vinduer (beta)", isOn: Binding(
+                    get: { memory.enabled },
+                    set: { memory.setEnabled($0) }))
+                Text("Husker hvilke Word-, Excel- og PowerPoint-dokumenter som er åpne og hvor vinduene ligger, så du kan gjenopprette dem etter at appen er avsluttet. Krever Tilgjengelighet og Automatisering.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if memory.enabled {
+                    permissionRow("Tilgjengelighet", ok: memory.accessibility, pane: "Privacy_Accessibility")
+                    permissionRow("Automatisering (\(automationSummary))",
+                                  ok: !memory.automation.values.contains { $0 != .granted },
+                                  pane: "Privacy_Automation")
+                    if memory.automation.values.contains(.notDetermined) {
+                        Button("Gi tillatelse til Automatisering …") { memory.requestAutomation() }
+                    }
+                    permissionRow("Varsler", ok: memory.notificationsAllowed, pane: nil)
+                }
+            }
         }
         .formStyle(.grouped)
+        .onAppear { memory.refreshPermissions() }
         .frame(width: 460)
         .padding()
+    }
+
+    private var automationSummary: String {
+        let names = ["com.microsoft.Word": "Word", "com.microsoft.Excel": "Excel", "com.microsoft.Powerpoint": "PowerPoint"]
+        let running = OfficeApps.bundleIDs.filter { memory.automation[$0] != nil }
+        return running.isEmpty ? "ingen Office-app kjører" : running.compactMap { names[$0] }.joined(separator: ", ")
+    }
+
+    @ViewBuilder
+    private func permissionRow(_ title: String, ok: Bool, pane: String?) -> some View {
+        HStack {
+            Text((ok ? "✓ " : "✗ ") + title)
+            Spacer()
+            Button("Åpne innstillinger …") {
+                let anchor = pane.map { "com.apple.preference.security?\($0)" } ?? "com.apple.Notifications-Settings.extension"
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:\(anchor)")!)
+            }
+        }
     }
 }

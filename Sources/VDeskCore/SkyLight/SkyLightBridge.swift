@@ -36,6 +36,7 @@ private typealias HotKeyValueFn = @convention(c) (Int32, UnsafeMutablePointer<UI
 private typealias HotKeyEnabledFn = @convention(c) (Int32) -> Bool
 private typealias SetHotKeyEnabledFn = @convention(c) (Int32, Bool) -> Int32
 private typealias AXWindowIDFn = @convention(c) (AXUIElement, UnsafeMutablePointer<UInt32>) -> AXError
+private typealias AXRemoteTokenFn = @convention(c) (CFData) -> Unmanaged<AXUIElement>?
 
 private typealias MsgSendObject = @convention(c) (UnsafeRawPointer, Selector) -> UnsafeRawPointer?
 private typealias MsgSendInitWindows = @convention(c) (UnsafeRawPointer, Selector, UnsafeRawPointer, UInt64) -> UnsafeRawPointer?
@@ -50,6 +51,7 @@ enum SkyLightBridge {
     private static let hotKeyEnabled = resolve(["CGSIsSymbolicHotKeyEnabled", "SLSIsSymbolicHotKeyEnabled"], as: HotKeyEnabledFn.self)
     private static let setHotKeyEnabledFn = resolve(["CGSSetSymbolicHotKeyEnabled", "SLSSetSymbolicHotKeyEnabled"], as: SetHotKeyEnabledFn.self)
     private static let axWindowIDFn = resolve(["_AXUIElementGetWindow"], as: AXWindowIDFn.self)
+    private static let axRemoteTokenFn = resolve(["_AXUIElementCreateWithRemoteToken"], as: AXRemoteTokenFn.self)
 
     private static let bridgedClassName = "SLSBridgedMoveWindowsToManagedSpaceOperation"
     private static let performSelector = NSSelectorFromString("performWithWMBridgeDelegate")
@@ -72,6 +74,7 @@ enum SkyLightBridge {
             ("CGSIsSymbolicHotKeyEnabled", hotKeyEnabled != nil),
             ("CGSSetSymbolicHotKeyEnabled", setHotKeyEnabledFn != nil),
             ("_AXUIElementGetWindow", axWindowIDFn != nil),
+            ("_AXUIElementCreateWithRemoteToken", axRemoteTokenFn != nil),
         ]
     }
 
@@ -134,4 +137,20 @@ enum SkyLightBridge {
         guard axWindowIDFn?(element, &id) == .success, id != 0 else { return nil }
         return id
     }
+
+    /// An AX element of another process by its internal element ID. Finds windows on other desktops,
+    /// which `kAXWindowsAttribute` leaves out. Same technique as AltTab. Read-only lookup.
+    static func remoteTokenElement(pid: Int32, elementID: UInt64) -> AXUIElement? {
+        guard let create = axRemoteTokenFn else { return nil }
+        var token = Data(count: 20)
+        token.withUnsafeMutableBytes { raw in
+            raw.storeBytes(of: pid, toByteOffset: 0, as: Int32.self)
+            raw.storeBytes(of: Int32(0), toByteOffset: 4, as: Int32.self)
+            raw.storeBytes(of: Int32(0x636f_636f), toByteOffset: 8, as: Int32.self)  // "coco"
+            raw.storeBytes(of: elementID, toByteOffset: 12, as: UInt64.self)
+        }
+        return create(token as CFData)?.takeRetainedValue()
+    }
+
+    static var remoteTokenAvailable: Bool { axRemoteTokenFn != nil }
 }

@@ -23,3 +23,13 @@ Kjøres før en ny versjon tas i bruk, og etter hver macOS-oppdatering. Noter re
 | 16 | Reserve-flytting: gi Tilgjengelighet, `vdesk move <app> N --method drag` | Vinduet flyttes, skjermen går tilbake | |
 | 17 | Start ved innlogging på → logg ut/inn | Appen starter | |
 | 18 | Diagnostikk | Alle symboler «ok», bridged tilgjengelig | |
+| 19 | Vindusminne på, Excel med 2 dokumenter → ⌘Q → start Excel → Gjenopprett | Varsel; begge tilbake på riktig skrivebord med samme ramme | |
+| 20 | Lukk ett dokument (⌘W), vent 40 s, ⌘Q, start igjen | Bare det andre dokumentet tilbys | |
+| 21 | Omstart av Mac med dokumenter åpne | Menyen viser «Gjenopprett …» | |
+| 22 | Gjenopprett på et annet skjermsett | Riktig skrivebordsnummer, størrelse ikke satt, sammendraget sier det | |
+| 23 | Slå av vindusminnet | `window-memory.json` (og `.bak`) er slettet | ✓ 2026-12-11 |
+| 24 | Start VDeskLayout på nytt med vindusminnet på | Ingen tillatelsesdialog | |
+| 25 | Word og Excel åpne, vindusminnet på i 10 min | VDeskLayout under 1 % CPU i snitt (Aktivitetsmonitor eller `ps`) | |
+| 26 | Pult: oppdater «49 m/dev», gjør Claude og Copilot små, bruk oppsettet | Begge får lagret størrelse; sammendraget sier «N vinduer fikk størrelse og posisjon» | ✓ 2026-12-11 (27 vinduer) |
+| 27 | Bruk et pult-oppsett på bare MacBook | Bare skrivebord; «Størrelse ikke satt: annen skjerm» | ✓ 2026-12-11 |
+| 28 | Slå av «Sett størrelse og posisjon», bruk oppsett | Bare skrivebord; «Størrelse ikke satt: slått av i Innstillinger» | ✓ 2026-12-11 |

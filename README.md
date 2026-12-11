@@ -5,6 +5,8 @@ macOS-menylinjeapp som lagrer **hvilket virtuelt skrivebord (Space) hver app og 
 - Manuelt: appen flytter ingenting av seg selv.
 - Flytter andre programmers vinduer **uten SIP-endringer og uten tillatelser** (privat SkyLight-API, macOS 26.4+).
 - Starter apper som mangler (etter bekreftelse) og legger dem på riktig skrivebord.
+- **Nytt i v2:** oppsett husker også **størrelse og posisjon** på vinduene (krever Tilgjengelighet, samme skjermer som ved lagring).
+- **Nytt i v2:** valgfritt *vindusminne* for Word, Excel og PowerPoint. Husker åpne dokumenter og hvor vinduene lå, og gjenoppretter dem med ett klikk etter at appen er avsluttet (oppdatering, krasj). Krever Tilgjengelighet og Automatisering, og er av som standard.
 
 ## Installer (ferdig app)
 

@@ -30,7 +30,7 @@ open /Applications/VDeskLayout.app
    ```
 4. Generer og bygg på nytt.
 
-Uten `Local.xcconfig` signeres appen ad hoc. Ad hoc-signaturer utløper ikke. Se også §8 om hvor lenge en Personal Team-signatur varer.
+Uten `Local.xcconfig` signeres appen ad hoc. Ad hoc-signaturer utløper ikke. Se også §9 om hvor lenge en Personal Team-signatur varer.
 
 ## 2. Første start
 
@@ -69,6 +69,8 @@ Lag gjerne flere oppsett for ulike situasjoner: pult, møterom (utvidet eller sp
 
 **Oppdater:** **Oppdater «X»** overskriver oppsettet du brukte sist med hvordan ting ligger nå.
 
+**Størrelse og posisjon (fra versjon 2.0):** Oppsettet lagrer også hvor stort hvert vindu er og hvor det ligger. Oppsett lagret med en eldre versjon har ikke dette. Still vinduene slik du vil ha dem, og trykk **Oppdater** én gang.
+
 ## 5. Bruke et oppsett
 
 Velg oppsettet i menyen.
@@ -84,6 +86,16 @@ Apper som ikke er med i oppsettet, røres aldri.
 
 **Hoppet over:** Apper som kjører, men bare har minimerte eller skjulte vinduer, vises som «hoppet over» i sammendraget, ikke som flyttet.
 
+**Størrelse og posisjon:** Etter flyttingen får vinduene samme størrelse og plassering som da oppsettet ble lagret. Det skjer bare når:
+- **Sett størrelse og posisjon** er på (standard), og VDeskLayout har Tilgjengelighet.
+- Du har de samme skjermene som da oppsettet ble lagret. På en annen skjerm flyttes vinduene bare til skrivebordet.
+
+Hvilke vinduer får størrelse:
+- Vinduer som har vært åpne siden du lagret: hvert sitt.
+- Etter at appen er startet på nytt: apper med ett vindu (f.eks. Claude, Copilot) får det lagrede. Har appen flere vinduer, får bare det fremste vinduet hovedvinduets størrelse, så VDeskLayout ikke gjetter feil.
+
+Sammendraget sier «N vinduer fikk størrelse og posisjon», eller hvorfor ikke («annen skjerm», «mangler Tilgjengelighet», «slått av i Innstillinger», «fant ikke vinduene»).
+
 ## 6. Administrer oppsett
 
 Meny → **Administrer oppsett …**: velg et oppsett til venstre for å se innholdet (app → skrivebord). Der kan du **Gi nytt navn**, **Slett** (med bekreftelse) og **Bruk**.
@@ -94,10 +106,42 @@ Meny → **Administrer oppsett …**: velg et oppsett til venstre for å se innh
 |---|---|---|
 | Vindusplassering | **Per vindu** (hvert vindu tilbake til sitt skrivebord) / **Hele appen samlet** (alle vinduene i en app på hovedskrivebordet) | Per vindu |
 | Apper som ikke kjører | Spør hver gang / Start alltid / Start aldri | Spør hver gang |
+| Sett størrelse og posisjon | På / av. Krever Tilgjengelighet. Se §5. | På |
 | Reserve-flytting med musetriks | På / av. Brukes bare når vanlig flytting feiler, krever Tilgjengelighet, og tar kort over mus og skjerm. | På |
 | Start ved innlogging | På / av | Av |
+| Husk Office-vinduer (beta) | På / av. Se §8. | Av |
 
-## 8. Feilsøking
+## 8. Vindusminne for Office (beta)
+
+Vindusminnet husker hvilke Word-, Excel- og PowerPoint-dokumenter du har åpne, og hvor vinduene ligger (skrivebord, posisjon og størrelse). Avsluttes appen, for eksempel av en Office-oppdatering, et krasj eller ⌘Q, kan du få alt tilbake med ett klikk. Det gjelder uavhengig av hvilket oppsett du bruker.
+
+**Slå på:** Innstillinger → **Vindusminne** → **Husk Office-vinduer (beta)**. Gi deretter:
+- **Tilgjengelighet:** slå på VDeskLayout i listen som åpnes.
+- **Varsler:** tillat.
+- **Automatisering:** svar OK når macOS spør om VDeskLayout får styre Word, Excel og PowerPoint. Spørsmålet kommer for Office-apper som kjører når du slår på. Startet du en Office-app senere, trykker du **Gi tillatelse til Automatisering …** i Innstillinger.
+
+Under bryteren ser du ✓ eller ✗ for hver tillatelse, med en knapp til riktig sted i Systeminnstillinger.
+
+**Slik husker den:**
+- Mens Office kjører, sjekker appen hvert 30. sekund (og når du bytter til en Office-app).
+- **Lukker du et dokument**, glemmes det.
+- **Avsluttes appen**, huskes det som var åpent. Lukket du et dokument rett før (under 30 sekunder), kan det komme med.
+- Dokumenter som aldri er lagret, huskes ikke.
+
+**Gjenopprette:**
+- Når Office-appen startes igjen, får du et varsel: «Excel ble avsluttet. Gjenopprett 2 dokumenter?» Trykk **Gjenopprett** eller **Glem**. Ser du ikke knappene, hold musen over varselet. Varselet ligger også i Varslingssenteret.
+- Menyen viser **Gjenopprett n X-dokumenter** så lenge noe venter, med **Gjenopprett** og **Glem**. Etter en omstart av Mac-en finner du det her.
+- Dokumentene åpnes (også fra SharePoint/OneDrive), legges på sitt skrivebord og får sin posisjon og størrelse. Til slutt vises et sammendrag: ✓ gjenopprettet, ◐ åpnet med forbehold, ✗ feilet.
+- **Annen skjerm:** Er skjermene andre enn da dokumentet ble sett, legges det på skrivebordet med samme nummer, men størrelsen settes ikke.
+- Overser du varselet og appen avsluttes igjen, slås det gamle og det nye sammen. Ingenting går tapt.
+
+**Slå av:** Bryteren av. Overvåkingen stopper, og minnefilen slettes.
+
+**Ny versjon:** En ny versjon av VDeskLayout kan måtte få Tilgjengelighet og Automatisering på nytt. Da står det **Vindusminne trenger tillatelse …** i menyen. Du får aldri spørsmål om tillatelser hver gang appen starter.
+
+**Personvern:** Dokumentnavn og -adresser lagres bare på din Mac, i `~/Library/Application Support/VDeskLayout/window-memory.json`. Se `SECURITY.md`.
+
+## 9. Feilsøking
 
 | Problem | Løsning |
 |---|---|
@@ -109,5 +153,7 @@ Meny → **Administrer oppsett …**: velg et oppsett til venstre for å se innh
 | «Fant ikke vindu etter oppstart» | Appen brukte mer enn 20 s på å vise et vindu. Bruk oppsettet en gang til når appen har startet. |
 | Oppsettene er borte eller ødelagte | Filen ligger i `~/Library/Application Support/VDeskLayout/`. Forrige versjon ligger i `layouts.json.bak`. Kan ikke `layouts.json` leses, flyttes den til `layouts.json.corrupt-<tid>`, og du får beskjed. |
 | Tillatelsen Tilgjengelighet forsvinner etter ny bygging | Sett opp `App/Local.xcconfig` (se §1). |
+| Vindusminnet gir «ingen kjent plassering» | Vinduet var minimert, i fullskjerm eller hadde en uvanlig tittel da appen sjekket. Dokumentet åpnes, men flyttes ikke. |
+| «Vindusminne trenger tillatelse …» | Åpne Innstillinger → Vindusminne og gi tillatelsen som har ✗. |
 
 **Signatur:** Om en Personal Team-signatur (Apple Development) utløper for macOS-apper uten tillatelsesprofil, er ikke verifisert ennå. Grensen på 7 dager gjelder iOS. Hvis appen slutter å starte, bygger du den på nytt fra Xcode. Ad hoc-signaturer utløper ikke.

@@ -23,6 +23,7 @@ usage: vdesk doctor
        vdesk delete <name>
        vdesk move <bundleID> <desktopNumber> [--method bridged|drag|auto]
        vdesk move --window <id> <desktopNumber> [--method bridged|drag|auto]
+       vdesk office
 """
 
 _ = NSApplication.shared
@@ -95,7 +96,10 @@ case "apply":
     guard let layout = file.layouts.first(where: { $0.name.caseInsensitiveCompare(args[1]) == .orderedSame }) else {
         fail("Fant ikke oppsettet «\(args[1])»")
     }
-    let engine = LayoutEngine(spaces: service, mover: Movers.system(spaces: service), launcher: SystemAppLauncher())
+    let trusted = OfficePermissions.accessibility(prompt: false)
+    let engine = LayoutEngine(spaces: service, mover: Movers.system(spaces: service), launcher: SystemAppLauncher(),
+                              frames: trusted ? AXFrameSetter(reader: AXOfficeWindowReader()) : nil,
+                              framesOffReason: "mangler Tilgjengelighet")
     let plan = engine.plan(layout)
     let launchAll = CommandLine.arguments.contains("--launch-all")
     if !launchAll { for planned in plan.toLaunch { print("kjører ikke (bruk --launch-all): \(planned.entry.appName)") } }
@@ -163,6 +167,32 @@ case "move":
         print("vindu \(window.id) → skrivebord \(number): \(outcome)")
     }
     exit(failures == 0 ? 0 : 1)
+
+case "office":
+    // Dev tool: may show the Accessibility and Automation dialogs.
+    print("Tilgjengelighet: \(OfficePermissions.accessibility(prompt: true) ? "ja" : "NEI")")
+    let documents = AppleEventDocumentReader(allowPrompt: { _ in true })
+    let windows = AXOfficeWindowReader()
+    for bundleID in OfficeApps.bundleIDs {
+        guard let app = service.regularApps().first(where: { $0.bundleID == bundleID }) else {
+            print("\n\(bundleID): kjører ikke"); continue
+        }
+        print("\n\(app.name) (pid \(app.pid)), Automatisering: \(OfficePermissions.automation(bundleID: bundleID, ask: false).rawValue)")
+        for pass in ["første (full skanning)", "andre (hurtigbuffer)"] {
+            let start = Date()
+            let read = await OfficeReader.read(bundleID: bundleID, pid: app.pid, documents: documents,
+                                               windows: windows, spaces: service)
+            print("  lesing \(pass): \(Int(Date().timeIntervalSince(start) * 1000)) ms")
+            if pass.hasPrefix("andre") { continue }
+            guard let read else { print("  lesing feilet (tillatelse eller tidsavbrudd)"); continue }
+            for doc in read {
+                let place = doc.placement.map {
+                    "skrivebord \($0.desktop.globalNumber), \(Int($0.frame.x)),\(Int($0.frame.y)) \(Int($0.frame.width))×\(Int($0.frame.height))"
+                } ?? "ingen plassering"
+                print("  \(doc.name)  →  \(place)\n    \(doc.fullName)")
+            }
+        }
+    }
 
 default:
     fail(usage)

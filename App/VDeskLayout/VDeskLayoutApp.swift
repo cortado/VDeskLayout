@@ -7,7 +7,7 @@ struct VDeskLayoutApp: App {
 
     var body: some Scene {
         MenuBarExtra("VDeskLayout", systemImage: "rectangle.3.group") {
-            MenuContent(model: model)
+            MenuContent(model: model, memory: model.windowMemory)
         }
         .menuBarExtraStyle(.menu)
 
@@ -22,13 +22,14 @@ struct VDeskLayoutApp: App {
         .defaultSize(width: 620, height: 520)
 
         Settings {
-            SettingsView(model: model)
+            SettingsView(model: model, memory: model.windowMemory)
         }
     }
 }
 
 struct MenuContent: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var memory: WindowMemoryController
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -51,6 +52,20 @@ struct MenuContent: View {
             }
         }
         if model.file.layouts.isEmpty { Text("Ingen oppsett ennå") }
+
+        if !memory.pendingApps.isEmpty || memory.needsPermission {
+            Divider()
+        }
+        ForEach(memory.pendingApps, id: \.bundleID) { app in
+            Menu(WindowMemoryController.appLabel(app)) {
+                Button("Gjenopprett") { memory.restore(bundleID: app.bundleID) }
+                Button("Glem") { memory.forget(bundleID: app.bundleID) }
+            }
+            .disabled(memory.isRestoring)
+        }
+        if memory.needsPermission {
+            Button("Vindusminne trenger tillatelse …") { activate(); openSettings() }
+        }
 
         Divider()
         Button("Lagre nåværende som nytt …") { model.saveNew() }

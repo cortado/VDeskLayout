@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// One active display, identified by its CoreGraphics display UUID.
@@ -48,10 +49,13 @@ public struct DesktopRef: Codable, Hashable, Sendable {
 public struct WindowPlacement: Codable, Hashable, Sendable {
     public var windowID: UInt32
     public var desktop: DesktopRef
+    /// Position and size when saved. Missing in layouts saved before 2.0.
+    public var frame: Frame?
 
-    public init(windowID: UInt32, desktop: DesktopRef) {
+    public init(windowID: UInt32, desktop: DesktopRef, frame: Frame? = nil) {
         self.windowID = windowID
         self.desktop = desktop
+        self.frame = frame
     }
 }
 
@@ -132,10 +136,13 @@ public struct SpaceInfo: Hashable, Sendable {
 public struct WindowInfo: Hashable, Sendable {
     public var id: UInt32
     public var pid: Int32
+    /// Bounds from CGWindowList (global points, top-left origin); nil if unknown.
+    public var frame: CGRect?
 
-    public init(id: UInt32, pid: Int32) {
+    public init(id: UInt32, pid: Int32, frame: CGRect? = nil) {
         self.id = id
         self.pid = pid
+        self.frame = frame
     }
 }
 

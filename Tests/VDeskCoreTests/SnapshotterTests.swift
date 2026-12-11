@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import VDeskCore
@@ -40,6 +41,21 @@ import Testing
         fake.addApp(pid: 1, bundleID: "com.x", name: "X", windows: [(1, []), (2, [11, 12]), (3, [21])])
         let entry = Snapshotter.snapshot(name: "S", spaces: fake, now: now).layout.entries[0]
         #expect(entry.windows.map(\.windowID) == [3])
+    }
+
+    @Test func snapshotRecordsWindowFrames() {
+        let fake = twoDisplays()
+        fake.addApp(pid: 1, bundleID: "com.x", name: "X", windows: [(1, [12])])
+        fake.setFrame(ofWindow: 1, CGRect(x: 10, y: 20, width: 800, height: 600))
+        let entry = Snapshotter.snapshot(name: "S", spaces: fake, now: now).layout.entries[0]
+        #expect(entry.windows.first?.frame == Frame(x: 10, y: 20, width: 800, height: 600))
+    }
+
+    @Test func decodesPlacementWithoutFrame() throws {
+        let json = #"{"windowID":7,"desktop":{"displayUUID":"A","indexOnDisplay":1,"globalNumber":1}}"#
+        let placement = try JSONDecoder().decode(WindowPlacement.self, from: Data(json.utf8))
+        #expect(placement.windowID == 7)
+        #expect(placement.frame == nil)
     }
 
     @Test func decodesEntryWithoutWindows() throws {

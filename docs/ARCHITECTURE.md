@@ -35,6 +35,7 @@ All logikk ligger i `VDeskCore` bak protokoller (`SpaceQuerying`, `WindowMoving`
 | `Model/LaunchPolicy.swift` | Innstillingen «Apper som ikke kjører»: spør / alltid / aldri. |
 | `Store/LayoutStore.swift` | `layouts.json`: atomisk skriving, forrige versjon i `.bak`, `.bak` ved korrupt fil, CRUD, navneregler. |
 | `Engine/Snapshotter.swift` | Øyeblikksbilde: per app hovedskrivebord (fremste vindu på nøyaktig ett vanlig skrivebord) + plassering per vindu. Hopper over apper uten slike vinduer, med årsak. |
+| `Engine/FrameAssignment.swift` | Hvilket nåværende vindu som får hvilken lagret ramme: kjent ID → sin ramme; ett lagret og ett nåværende vindu → den rammen; ellers bare fremste vindu → hovedrammen. |
 | `Engine/LayoutEngine.swift` | `plan` (hva flyttes, hva må startes, hva mangler skrivebord) og `apply` (start valgte apper, vent på vindu, flytt per vindu eller hele appen, sammendrag og Dock-advarsler). Appene behandles én om gangen. |
 | `Services/SpaceQuerying.swift` | `SystemSpaceService`: skjermsett (speilede skjermer telles som én), skrivebord, apper, vinduer (lag 0, > 100×100, alle Spaces). |
 | `Services/WindowMoving.swift` | `BridgedMover`: flytter med SkyLight og sjekker resultatet i opptil 1,5 s. |
@@ -42,6 +43,13 @@ All logikk ligger i `VDeskCore` bak protokoller (`SpaceQuerying`, `WindowMoving`
 | `Services/AppLaunching.swift` | `SystemAppLauncher` (NSWorkspace, uten aktivering), `DockBindings` (leser `app-bindings`). |
 | `Diagnostics/Diagnostics.swift` | `DiagnosticsReport`: symboler, bridged, Tilgjengelighet, skjermer, skrivebord, snarveier. |
 | `SkyLight/SkyLightBridge.swift` | Alle private kall, oppslag ved kjøring. Se `SECURITY.md` §2. |
+| `Memory/MemoryModels.swift` | Vindusminne: `RememberedDocument` (navn, `fullName`, valgfri `DocumentPlacement`), `AppMemory` (`open`, `pending`, `notified`), `WindowMemoryFile`. |
+| `Memory/DocumentMatcher.swift` | Vindustittel ↔ dokumentnavn (uten filendelse, tåler « [..]» og « - ..»). |
+| `Memory/WindowMemory.swift` | Tilstandsmaskinen: lesing erstatter `open` (glemmeregel), avslutning flytter `open` til `pending` (husk-regel), sammenslåing, oppstart, gjenopprett/glem. Ren logikk. |
+| `Memory/WindowMemoryStore.swift` | `window-memory.json` + `.bak`, `delete()`. |
+| `Memory/OfficeReading.swift` | Protokoller `OfficeDocumentReading` og `OfficeWindowReading`, `OfficeReader.read` setter sammen én lesing. |
+| `Memory/WindowRestorer.swift` | Åpner dokument (`DocumentOpening`), venter på vindu, flytter (bridged) og setter ramme (`FrameSetting`). |
+| `Memory/SystemOfficeAdapters.swift` | Systemimplementasjoner: Apple Events-leser, AX-vindusleser med hurtigbuffer (`WindowScanPolicy`), `OfficePermissions`. |
 
 ## Flyt
 
@@ -54,6 +62,13 @@ All logikk ligger i `VDeskCore` bak protokoller (`SpaceQuerying`, `WindowMoving`
 - Per vindu: kjent vindus-ID → sitt skrivebord; ukjent → hovedskrivebordet. Hele appen: alt → hovedskrivebordet.
 - Et vindu som allerede ligger riktig, flyttes ikke.
 - Apper som ikke er i oppsettet, røres aldri.
+- Rammer (fra 2.0): etter flyttingen setter `LayoutEngine` lagrede rammer med `FrameSetting` (`AXFrameSetter`) når oppsettet er lagret på samme skjermsett og appen har gitt en setter (innstilling på + Tilgjengelighet). `ApplySummary.framedCount`/`frameNote` forteller resultatet.
+
+**Vindusminne (appen: `WindowMemoryController`):**
+- Hvert 30. s og ved aktivering av en Office-app: `OfficeReader.read` (utenfor hovedtråden) → `WindowMemory.applyReading` → lagre ved endring.
+- `didTerminateApplication` → `appTerminated` → `pending`. `didLaunchApplication` med `pending` → varsel (én gang).
+- Gjenopprett (varselknapp eller meny) → `WindowRestorer.restore` → `clearPending` → sammendrag.
+- Vindussøket (element-ID 0..<3000 via remote token) kjøres bare når `WindowScanPolicy` sier det: ny prosess, flere vinduer, tomt resultat eldre enn 60 s, eller cache eldre enn 10 min. Ellers spørres bare kjente elementer.
 
 ## Private API-er og feil
 
