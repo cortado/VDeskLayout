@@ -107,6 +107,9 @@ Meny → **Administrer oppsett …**: velg et oppsett til venstre for å se innh
 | Vindusplassering | **Per vindu** (hvert vindu tilbake til sitt skrivebord) / **Hele appen samlet** (alle vinduene i en app på hovedskrivebordet) | Per vindu |
 | Apper som ikke kjører | Spør hver gang / Start alltid / Start aldri | Spør hver gang |
 | Sett størrelse og posisjon | På / av. Krever Tilgjengelighet. Se §5. | På |
+| Om | Viser versjon og build, med lenke til GitHub og til feilrapportering (Issues). | – |
+
+Versjon finner du også i menyen: **Om VDeskLayout** viser versjon, build og lenke til GitHub.
 | Reserve-flytting med musetriks | På / av. Brukes bare når vanlig flytting feiler, krever Tilgjengelighet, og tar kort over mus og skjerm. | På |
 | Start ved innlogging | På / av | Av |
 | Husk Office-vinduer (beta) | På / av. Se §8. | Av |

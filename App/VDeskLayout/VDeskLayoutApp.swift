@@ -77,6 +77,7 @@ struct MenuContent: View {
         Button("Administrer oppsett …") { activate(); openWindow(id: "manage") }
         Button("Diagnostikk …") { activate(); openWindow(id: "diagnostics") }
         Button("Innstillinger …") { activate(); openSettings() }
+        Button("Om VDeskLayout") { activate(); AboutPanel.show() }
         Divider()
         Button("Avslutt VDeskLayout") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
@@ -89,4 +90,20 @@ struct MenuContent: View {
     }
 
     private func activate() { NSApp.activate() }
+}
+
+/// Standard macOS About panel with version, build and a link to the public repo.
+enum AboutPanel {
+    static func show() {
+        let link = SettingsView.repoURL
+        let credits = NSMutableAttributedString(
+            string: "Lagrer og bruker oppsett for apper og vinduer på virtuelle skrivebord.\n\n",
+            attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor])
+        credits.append(NSAttributedString(string: "github.com/cortado/VDeskLayout",
+                                          attributes: [.link: link, .font: NSFont.systemFont(ofSize: 11)]))
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        credits.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: credits.length))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    }
 }

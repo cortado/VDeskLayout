@@ -1,6 +1,6 @@
 # Sikkerhetsrapport – VDeskLayout
 
-**Versjon:** 2.0.0 · **Dato:** 2026-12-11 · **Utarbeidet med:** Claude (Opus 5.5)
+**Versjon:** 2.0.1 · **Dato:** 2026-12-11 · **Utarbeidet med:** Claude (Opus 5.5)
 **Omfang:** all kode i dette repoet (`Sources/`, `App/`, `scripts/`).
 
 ## 1. Sammendrag

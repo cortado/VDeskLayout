@@ -70,6 +70,14 @@ struct DiagnosticsView: View {
 }
 
 struct SettingsView: View {
+    static let repoURL = URL(string: "https://github.com/cortado/VDeskLayout")!
+    static var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (build \(build))"
+    }
+
     @ObservedObject var model: AppModel
     @ObservedObject var memory: WindowMemoryController
     @AppStorage(SettingKey.windowMode) private var windowMode = WindowMode.perWindow.rawValue
@@ -119,6 +127,11 @@ struct SettingsView: View {
                     }
                     permissionRow("Varsler", ok: memory.notificationsAllowed, pane: nil)
                 }
+            }
+            Section("Om") {
+                LabeledContent("Versjon", value: Self.versionText)
+                Link("VDeskLayout på GitHub", destination: Self.repoURL)
+                Link("Rapporter feil eller ønsker", destination: Self.repoURL.appending(path: "issues"))
             }
         }
         .formStyle(.grouped)

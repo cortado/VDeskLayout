@@ -22,8 +22,8 @@ targets:
       properties:
         LSUIElement: true
         CFBundleDisplayName: VDeskLayout
-        CFBundleShortVersionString: "2.0.0"
-        CFBundleVersion: "3"
+        CFBundleShortVersionString: "2.0.1"
+        CFBundleVersion: "4"
         LSApplicationCategoryType: public.app-category.productivity
         NSAppleEventsUsageDescription: "VDeskLayout leser hvilke dokumenter Word, Excel og PowerPoint har åpne, for å kunne gjenopprette dem."
         NSUserNotificationAlertStyle: alert
