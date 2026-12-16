@@ -23,6 +23,7 @@ final class AppModel: ObservableObject {
 
     /// Office window memory (v2-beta), off by default.
     let windowMemory = WindowMemoryController()
+    let updates = UpdateController()
 
     private let store = LayoutStore(directory: LayoutStore.defaultDirectory())
     private let spaces = SystemSpaceService()

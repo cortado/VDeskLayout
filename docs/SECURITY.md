@@ -1,11 +1,11 @@
 # Sikkerhetsrapport – VDeskLayout
 
-**Versjon:** 2.1.0 · **Dato:** 2026-12-11 · **Utarbeidet med:** Claude (Opus 5.5)
+**Versjon:** 2.2.0 · **Dato:** 2026-12-16 · **Utarbeidet med:** Claude (Opus 5.5)
 **Omfang:** all kode i dette repoet (`Sources/`, `App/`, `scripts/`).
 
 ## 1. Sammendrag
 
-VDeskLayout er en lokal menylinje-app som flytter andre programmers vinduer mellom virtuelle skrivebord. Den bruker **udokumenterte (private) macOS-API-er**. Den har **ingen nettverkstrafikk og ingen telemetri**, krever **ingen endring av SIP eller oppstartssikkerhet**, og lagrer bare en liten JSON-fil med appnavn og skrivebordsnummer.
+VDeskLayout er en lokal menylinje-app som flytter andre programmers vinduer mellom virtuelle skrivebord. Den bruker **udokumenterte (private) macOS-API-er**. Den har **ingen telemetri**, og eneste nettverkstrafikk er en valgfri oppdateringssjekk mot GitHub (fra 2.2, kan slås av), krever **ingen endring av SIP eller oppstartssikkerhet**, og lagrer bare en liten JSON-fil med appnavn og skrivebordsnummer.
 
 **Nytt i v2: Vindusminne (av som standard).** Når brukeren slår det på, leser appen hvilke dokumenter Word, Excel og PowerPoint har åpne (Apple Events, bare lesing) og hvor vinduene ligger (Tilgjengelighet). Dokumentnavn og -adresser lagres lokalt i `window-memory.json`. Dette er appens første lagring av dokumentinformasjon og de første faste tillatelsene, se §3 og §4.
 
@@ -13,7 +13,7 @@ Hovedrisikoen er **driftsmessig, ikke sikkerhetsmessig**: Apple kan endre de pri
 
 | Område | Vurdering |
 |---|---|
-| Nettverk / dataeksport | Ingen. Verifisert med kodesøk (§5). |
+| Nettverk / dataeksport | Bare oppdateringssjekken (fra 2.2): ett anonymt HTTPS-kall i døgnet til `api.github.com/repos/cortado/VDeskLayout/releases/latest`. Ingen opplysninger om brukeren eller Macen sendes (User-Agent er bare «VDeskLayout»). Kan slås av i Innstillinger. Ingenting lastes ned eller installeres. Verifisert med kodesøk (§5). |
 | Tillatelser | Ingen påkrevd for å flytte mellom skrivebord. Med Tilgjengelighet setter oppsett også størrelse og posisjon (kan slås av). Vindusminne (valgfritt, av som standard) krever Tilgjengelighet, Automatisering for Word/Excel/PowerPoint og Varsler. |
 | SIP / MDM-samsvar | Upåvirket. Virker med SIP på og Full Security. |
 | Lagrede data | Oppsett: bundle-ID, appnavn, skjerm-UUID og -navn, skrivebordsnummer, vindus-ID og vindusramme. Vindusminne (hvis på): dokumentnavn, fil-sti eller SharePoint/OneDrive-adresse, skrivebord og vindusramme for Office-dokumenter. Aldri dokumentinnhold. |
@@ -73,11 +73,13 @@ Innstillinger ligger i `~/Library/Preferences/no.cortado.VDeskLayout.plist`.
 
 ```
 $ grep -rnE "URLSession|NWConnection|import Network|CFNetwork|URLRequest" Sources App
-(ingen treff)
+Sources/VDeskCore/Update/UpdateCheck.swift  (URLRequest + URLSession: oppdateringssjekken, eneste treff)
 $ grep -rnE "Process\(|/bin/sh|popen" Sources App
 (ingen treff)
 ```
 Treff på `system(` i samme søk er `Movers.system(...)` og `.font(.system(...))`, ikke `system(3)`.
+
+**Oppdateringssjekken (fra 2.2):** `UpdateCheck.fetchLatest` gjør én GET med en flyktig `URLSession` (ingen informasjonskapsler eller hurtigbuffer) og 10 s tidsavbrudd. Svaret leses bare for `tag_name`, `html_url`, `draft` og `prerelease`. Utkast og forhåndsutgivelser ignoreres. Lenken åpnes bare når brukeren klikker. GitHub ser IP-adressen, slik alle nettkall gjør.
 
 ## 6. Trusselmodell
 

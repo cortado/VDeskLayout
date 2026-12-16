@@ -80,6 +80,7 @@ struct SettingsView: View {
 
     @ObservedObject var model: AppModel
     @ObservedObject var memory: WindowMemoryController
+    @ObservedObject var updates: UpdateController
     @AppStorage(SettingKey.windowMode) private var windowMode = WindowMode.perWindow.rawValue
     @AppStorage(SettingKey.launchPolicy) private var launchPolicy = LaunchPolicy.ask.rawValue
     @AppStorage(SettingKey.allowDrag) private var allowDrag = true
@@ -141,6 +142,15 @@ struct SettingsView: View {
             }
             Section("Om") {
                 LabeledContent("Versjon", value: Self.versionText)
+                Toggle("Se etter nye versjoner", isOn: Binding(get: { updates.enabled }, set: { updates.setEnabled($0) }))
+                Text("Spør GitHub én gang i døgnet om det finnes en nyere versjon, og viser det øverst i menyen. Ingen opplysninger om deg eller Macen sendes, og ingenting lastes ned eller installeres av seg selv.")
+                    .font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Button("Se etter nå") { updates.checkNow() }
+                    if updates.available != nil { Button("Åpne nedlastingssiden …") { updates.openRelease() } }
+                    Spacer()
+                }
+                if !updates.status.isEmpty { Text(updates.status).font(.caption).foregroundStyle(.secondary) }
                 Link("VDeskLayout på GitHub", destination: Self.repoURL)
                 Link("Rapporter feil eller ønsker", destination: Self.repoURL.appending(path: "issues"))
             }

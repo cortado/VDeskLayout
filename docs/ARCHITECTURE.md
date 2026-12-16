@@ -35,6 +35,7 @@ All logikk ligger i `VDeskCore` bak protokoller (`SpaceQuerying`, `WindowMoving`
 | `Model/LaunchPolicy.swift` | Innstillingen «Apper som ikke kjører»: spør / alltid / aldri. |
 | `Store/LayoutStore.swift` | `layouts.json`: atomisk skriving, forrige versjon i `.bak`, `.bak` ved korrupt fil, CRUD, navneregler. |
 | `Engine/Snapshotter.swift` | Øyeblikksbilde: per app hovedskrivebord (fremste vindu på nøyaktig ett vanlig skrivebord) + plassering per vindu. Hopper over apper uten slike vinduer, med årsak. |
+| `Update/UpdateCheck.swift` | `AppVersion` (sammenligning), `UpdateCheck.newerRelease` (GitHub «latest release», ignorerer utkast/forhåndsutgivelser, nil ved feil), `isDue` (maks én gang i døgnet). Appen: `UpdateController` viser menypunkt og status. |
 | `Engine/MoveOrder.swift` | `MoveOrder.interleave`: fletter flyttingene for alle apper, så to på rad ikke har samme mål (Dock-ruten trenger ellers to bytt). `LayoutEngine.apply` kjører alle flyttinger for apper som kjører i én flettet runde, deretter rammer. |
 | `Engine/FrameAssignment.swift` | Hvilket nåværende vindu som får hvilken lagret ramme: kjent ID → sin ramme; ett lagret og ett nåværende vindu → den rammen; ellers bare fremste vindu → hovedrammen. |
 | `Engine/LayoutEngine.swift` | `plan` (hva flyttes, hva må startes, hva mangler skrivebord) og `apply` (start valgte apper, vent på vindu, flytt per vindu eller hele appen, sammendrag og Dock-advarsler). Appene behandles én om gangen. |

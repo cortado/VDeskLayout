@@ -7,7 +7,7 @@ struct VDeskLayoutApp: App {
 
     var body: some Scene {
         MenuBarExtra("VDeskLayout", systemImage: "rectangle.3.group") {
-            MenuContent(model: model, memory: model.windowMemory)
+            MenuContent(model: model, memory: model.windowMemory, updates: model.updates)
         }
         .menuBarExtraStyle(.menu)
 
@@ -22,7 +22,7 @@ struct VDeskLayoutApp: App {
         .defaultSize(width: 620, height: 520)
 
         Settings {
-            SettingsView(model: model, memory: model.windowMemory)
+            SettingsView(model: model, memory: model.windowMemory, updates: model.updates)
         }
     }
 }
@@ -30,11 +30,16 @@ struct VDeskLayoutApp: App {
 struct MenuContent: View {
     @ObservedObject var model: AppModel
     @ObservedObject var memory: WindowMemoryController
+    @ObservedObject var updates: UpdateController
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let groups = model.groups
+        if let release = updates.available {
+            Button("Ny versjon tilgjengelig: \(release.version) …") { updates.openRelease() }
+            Divider()
+        }
         Text("Skjerm: \(model.displaySet.title)")
         if model.isApplying {
             Text("Flytter vinduer …")

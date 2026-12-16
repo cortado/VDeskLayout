@@ -2,6 +2,13 @@
 
 Alle merkbare endringer i VDeskLayout. Hver versjon sier **hva** som er endret og **hvorfor**.
 
+## 2.2.0 – 2026-12-16
+
+### Nytt: varsel om nye versjoner
+- **Hva:** Appen spør GitHub én gang i døgnet om det finnes en nyere versjon. Finnes det, står det **«Ny versjon tilgjengelig: X …»** øverst i menyen, og den lenker til nedlastingssiden. Innstillinger → Om har en bryter for sjekken, en knapp for å sjekke nå, og når det sist ble sjekket.
+- **Hvorfor:** De som hadde installert appen, fikk ikke vite om nye versjoner, som 2.1.0 med retting for macOS 27.3.
+- **Personvern:** Ett anonymt kall til GitHub, uten opplysninger om deg eller Macen. Ingenting lastes ned eller installeres av seg selv. Sjekken kan slås av.
+
 ## 2.1.0 – 2026-12-16
 
 ### Endret: ny måte å flytte vinduer mellom skrivebord (Dock-ruten)

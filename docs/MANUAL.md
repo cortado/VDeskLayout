@@ -106,6 +106,7 @@ Meny → **Administrer oppsett …**: velg et oppsett til venstre for å se innh
 |---|---|---|
 | Vindusplassering | **Per vindu** (hvert vindu tilbake til sitt skrivebord) / **Hele appen samlet** (alle vinduene i en app på hovedskrivebordet) | Per vindu |
 | Apper som ikke kjører | Spør hver gang / Start alltid / Start aldri | Spør hver gang |
+| Se etter nye versjoner | På / av. Spør GitHub én gang i døgnet; en ny versjon vises øverst i menyen med lenke til nedlasting. «Se etter nå» sjekker med en gang. | På |
 | Reduser bevegelse (macOS) | Viser om macOS-innstillingen er på, med knapp til Systeminnstillinger → Tilgjengelighet → Skjerm. Med den på toner skrivebordsbyttene over i stedet for å skli. | (macOS-innstilling) |
 | Sett størrelse og posisjon | På / av. Krever Tilgjengelighet. Se §5. | På |
 | Om | Viser versjon og build, med lenke til GitHub og til feilrapportering (Issues). | – |
