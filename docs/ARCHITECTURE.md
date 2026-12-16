@@ -35,10 +35,12 @@ All logikk ligger i `VDeskCore` bak protokoller (`SpaceQuerying`, `WindowMoving`
 | `Model/LaunchPolicy.swift` | Innstillingen «Apper som ikke kjører»: spør / alltid / aldri. |
 | `Store/LayoutStore.swift` | `layouts.json`: atomisk skriving, forrige versjon i `.bak`, `.bak` ved korrupt fil, CRUD, navneregler. |
 | `Engine/Snapshotter.swift` | Øyeblikksbilde: per app hovedskrivebord (fremste vindu på nøyaktig ett vanlig skrivebord) + plassering per vindu. Hopper over apper uten slike vinduer, med årsak. |
+| `Engine/MoveOrder.swift` | `MoveOrder.interleave`: fletter flyttingene for alle apper, så to på rad ikke har samme mål (Dock-ruten trenger ellers to bytt). `LayoutEngine.apply` kjører alle flyttinger for apper som kjører i én flettet runde, deretter rammer. |
 | `Engine/FrameAssignment.swift` | Hvilket nåværende vindu som får hvilken lagret ramme: kjent ID → sin ramme; ett lagret og ett nåværende vindu → den rammen; ellers bare fremste vindu → hovedrammen. |
 | `Engine/LayoutEngine.swift` | `plan` (hva flyttes, hva må startes, hva mangler skrivebord) og `apply` (start valgte apper, vent på vindu, flytt per vindu eller hele appen, sammendrag og Dock-advarsler). Appene behandles én om gangen. |
 | `Services/SpaceQuerying.swift` | `SystemSpaceService`: skjermsett (speilede skjermer telles som én), skrivebord, apper, vinduer (lag 0, > 100×100, alle Spaces). |
-| `Services/WindowMoving.swift` | `BridgedMover`: flytter med SkyLight og sjekker resultatet i opptil 1,5 s. |
+| `Services/WindowMoving.swift` | `BridgedMover`: flytter med SkyLight og sjekker resultatet i opptil 1,5 s (blokkert fra macOS 27.3). `WindowMoving.finish()` kalles én gang etter alle flyttingene. |
+| `Services/DockMover.swift` | `DockMover` (fra 2.1): `CoreDockSendDragWindowMessage(1, vindu)`, så snarveien «Bytt til skrivebord N», vent til vinduet er der, så `(2, vindu)`. Er målet skrivebordet som vises, byttes det først til vinduets skrivebord. `finish()` går tilbake til startskrivebordet. `DockDriving` gjør logikken testbar. `Movers.order`: fra 27.3 dock → drag, før det bridged → dock → drag. |
 | `Services/DragMover.swift` | `DragMover` (reserve, musetriks), `ChainedMover`, `Movers.system(allowDrag:)`. |
 | `Services/AppLaunching.swift` | `SystemAppLauncher` (NSWorkspace, uten aktivering), `DockBindings` (leser `app-bindings`). |
 | `Diagnostics/Diagnostics.swift` | `DiagnosticsReport`: symboler, bridged, Tilgjengelighet, skjermer, skrivebord, snarveier. |
@@ -93,7 +95,7 @@ xcodebuild -project App/VDeskLayout.xcodeproj -scheme VDeskLayout -configuration
 | `vdesk doctor` | Samme som Diagnostikk |
 | `vdesk snapshot` | Hvilket skrivebord hver app er på nå |
 | `vdesk windows <bundleID>` | `<vindus-ID> <skrivebord>` per vindu |
-| `vdesk move <bundleID> <N> [--method bridged\|drag\|auto]` | Flytt alle vinduene i en app |
+| `vdesk move <bundleID> <N> [--method bridged\|dock\|drag\|auto]` | Flytt alle vinduene i en app |
 | `vdesk move --window <id> <N>` | Flytt ett vindu |
 | `vdesk save <navn> [--only <bundleID>]` | Lagre oppsett (eventuelt bare én app) |
 | `vdesk apply <navn> [--launch-all] [--whole-app]` | Bruk oppsett |

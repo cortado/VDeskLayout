@@ -156,9 +156,10 @@ case "move":
     let mover: WindowMoving
     switch method {
     case "bridged": mover = BridgedMover(spaces: service)
+    case "dock": mover = DockMover(spaces: service)
     case "drag": mover = DragMover(spaces: service)
     case "auto": mover = Movers.system(spaces: service)
-    default: fail("--method er bridged, drag eller auto")
+    default: fail("--method er bridged, dock, drag eller auto")
     }
     var failures = 0
     for window in windows {
@@ -166,6 +167,7 @@ case "move":
         if case .failed = outcome { failures += 1 }
         print("vindu \(window.id) → skrivebord \(number): \(outcome)")
     }
+    await mover.finish()
     exit(failures == 0 ? 0 : 1)
 
 case "office":

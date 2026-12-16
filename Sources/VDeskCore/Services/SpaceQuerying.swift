@@ -28,6 +28,20 @@ public struct SystemSpaceService: SpaceQuerying {
 
     public func fullscreenSpaceIDs() -> Set<UInt64> { parseSpaces().fullscreen }
 
+    /// The Space each display shows now ("Current Space"), by display UUID.
+    public func currentSpaces() -> [String: UInt64] {
+        var result: [String: UInt64] = [:]
+        for display in SkyLightBridge.managedDisplaySpaces() {
+            var identifier = display["Display Identifier"] as? String ?? "?"
+            if identifier == "Main" { identifier = Self.uuid(of: CGMainDisplayID()) ?? identifier }
+            if let current = display["Current Space"] as? [String: Any],
+               let id = (current["ManagedSpaceID"] as? NSNumber)?.uint64Value {
+                result[identifier] = id
+            }
+        }
+        return result
+    }
+
     public func regularApps() -> [RunningApp] {
         let own = ProcessInfo.processInfo.processIdentifier
         return NSWorkspace.shared.runningApplications.compactMap { app in

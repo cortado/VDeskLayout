@@ -138,8 +138,8 @@ public struct DragMover: WindowMoving {
             .post(tap: .cghidEventTap)
     }
 
-    /// Presses a symbolic hot key, enabling it for the moment if the user has it turned off.
-    private static func press(_ key: (symbolic: Int32, keyCode: UInt16, flags: UInt32)) async {
+    /// Presses a "Switch to Desktop N" shortcut, enabling it for the moment if the user turned it off.
+    static func press(_ key: (symbolic: Int32, keyCode: UInt16, flags: UInt32)) async {
         let wasEnabled = SkyLightBridge.isHotKeyEnabled(key.symbolic)
         if !wasEnabled { SkyLightBridge.setHotKeyEnabled(key.symbolic, true) }
         let source = CGEventSource(stateID: .hidSystemState)
@@ -182,11 +182,28 @@ public struct ChainedMover: WindowMoving {
         }
         return .failed(reasons.joined(separator: "; "))
     }
+
+    public func finish() async {
+        for mover in movers { await mover.finish() }
+    }
 }
 
 public enum Movers {
-    /// Bridged first; drag as fallback unless the user turned it off.
+    /// Which movers to try, in order. macOS 27.3 rejects bridged moves from other apps, so from then on
+    /// Dock goes first; before that, bridged (silent) first. Drag is the last resort unless turned off.
+    public static func order(os: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion,
+                             allowDrag: Bool) -> [MoveMethod] {
+        let bridgedBlocked = (os.majorVersion, os.minorVersion) >= (27, 3)
+        return (bridgedBlocked ? [.dock] : [.bridged, .dock]) + (allowDrag ? [.drag] : [])
+    }
+
     public static func system(spaces: SpaceQuerying, allowDrag: Bool = true) -> WindowMoving {
-        allowDrag ? ChainedMover([BridgedMover(spaces: spaces), DragMover(spaces: spaces)]) : BridgedMover(spaces: spaces)
+        ChainedMover(order(allowDrag: allowDrag).map { method -> WindowMoving in
+            switch method {
+            case .bridged: BridgedMover(spaces: spaces)
+            case .dock: DockMover(spaces: spaces)
+            case .drag: DragMover(spaces: spaces)
+            }
+        })
     }
 }

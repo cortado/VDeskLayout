@@ -47,6 +47,12 @@ import Testing
         #expect(r.frames.calls.map(\.frame) == [frame.rect])
     }
 
+    @Test func restoreFinishesMoverOnce() async {
+        let r = rig()
+        _ = await r.restorer().restore([doc("A", rig: r), doc("B", rig: r)], bundleID: excel)
+        #expect(r.mover.finishCount == 1)
+    }
+
     @Test func restoreDoesNotReopenAlreadyOpenDocument() async {
         let r = rig()
         r.windows.set(pid, [OfficeWindow(id: 7, title: "A", frame: .zero)])

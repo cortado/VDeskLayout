@@ -38,6 +38,7 @@ final class AppModel: ObservableObject {
             SettingKey.allowDrag: true,
             SettingKey.restoreFrames: true,
         ])
+        windowMemory.isBusyElsewhere = { [weak self] in self?.isApplying ?? false }
         refresh()
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
@@ -111,7 +112,8 @@ final class AppModel: ObservableObject {
     // MARK: - Apply
 
     func apply(_ layout: DeskLayout) {
-        guard !isApplying else { return }
+        // A window-memory restore also switches desktops; never run both at once.
+        guard !isApplying, !windowMemory.isRestoring else { return }
         if !layout.displaySet.sameDisplays(as: displaySet) {
             guard Dialogs.confirm(
                 "Bruke «\(layout.name)» på denne skjermen?",

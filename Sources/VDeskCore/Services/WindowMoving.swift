@@ -1,7 +1,7 @@
 import Foundation
 
 public enum MoveMethod: String, Codable, Sendable {
-    case bridged, drag
+    case bridged, dock, drag
 }
 
 public enum MoveOutcome: Equatable, Sendable {
@@ -11,6 +11,12 @@ public enum MoveOutcome: Equatable, Sendable {
 
 public protocol WindowMoving: Sendable {
     func move(window: UInt32, to space: SpaceInfo) async -> MoveOutcome
+    /// Called once after a layout's moves, e.g. to take the user back to the desktop they started on.
+    func finish() async
+}
+
+public extension WindowMoving {
+    func finish() async {}
 }
 
 /// Moves with SkyLight's bridged operation; checks the WindowServer for up to 1.5 s.

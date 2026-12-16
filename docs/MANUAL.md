@@ -74,7 +74,7 @@ Lag gjerne flere oppsett for ulike situasjoner: pult, møterom (utvidet eller sp
 ## 5. Bruke et oppsett
 
 Velg oppsettet i menyen.
-- Apper som kjører, flyttes med en gang. Skjermen bytter normalt ikke skrivebord. Unntaket er når reserve-flyttingen (musetrikset) må brukes: da ser du skjermen bytte kort, før den går tilbake.
+- Apper som kjører, flyttes med en gang. **Fra macOS 27.3 ser du skjermen bytte skrivebord** mens vinduene flyttes (ca. 0,3–0,5 s per vindu). Til slutt går skjermen tilbake til skrivebordet du startet på. Ikke bruk mus eller tastatur mens det pågår. På eldre macOS flyttes vinduene stille.
 - **Apper som ikke kjører:** med standardinnstillingen får du en liste der alle er krysset av. Fjern krysset for dem du ikke vil starte, og trykk **Start og flytt**. **Avbryt** gjør ingenting.
 - Til slutt får du et sammendrag, f.eks. «14 flyttet, 2 startet, 1 feilet», med detaljer per app.
 
@@ -106,6 +106,7 @@ Meny → **Administrer oppsett …**: velg et oppsett til venstre for å se innh
 |---|---|---|
 | Vindusplassering | **Per vindu** (hvert vindu tilbake til sitt skrivebord) / **Hele appen samlet** (alle vinduene i en app på hovedskrivebordet) | Per vindu |
 | Apper som ikke kjører | Spør hver gang / Start alltid / Start aldri | Spør hver gang |
+| Reduser bevegelse (macOS) | Viser om macOS-innstillingen er på, med knapp til Systeminnstillinger → Tilgjengelighet → Skjerm. Med den på toner skrivebordsbyttene over i stedet for å skli. | (macOS-innstilling) |
 | Sett størrelse og posisjon | På / av. Krever Tilgjengelighet. Se §5. | På |
 | Om | Viser versjon og build, med lenke til GitHub og til feilrapportering (Issues). | – |
 
@@ -148,6 +149,7 @@ Under bryteren ser du ✓ eller ✗ for hver tillatelse, med en knapp til riktig
 
 | Problem | Løsning |
 |---|---|
+| Alle flyttinger feiler etter en macOS-oppdatering | Åpne **Diagnostikk**. Står det **MANGLER** ved Dock-flytting, har Apple stengt også denne ruten, og appen må oppdateres. Se `CHANGELOG.md` og GitHub. |
 | Sammendraget sier «Bridged-flytting finnes ikke» eller alt feiler | Åpne **Diagnostikk**. Står det **MANGLER** ved bridged-flytting, har en macOS-oppdatering endret noe. Appen må oppdateres. Slå på reserve-flytting og Tilgjengelighet i mellomtiden. |
 | «Mangler Tilgjengelighet» | Gi VDeskLayout Tilgjengelighet (Diagnostikk → **Åpne Tilgjengelighet …**), eller slå av reserve-flytting. |
 | «Snarvei for skrivebord N mangler» | Reserve-flyttingen trenger snarveien «Gå til skrivebord N» (Systeminnstillinger → Tastatur → Tastatursnarveier → Mission Control). Appen slår den på midlertidig hvis den finnes, men den må være definert. |

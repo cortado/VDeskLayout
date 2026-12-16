@@ -36,7 +36,10 @@ public struct DiagnosticsReport: Sendable {
 
     public var text: String {
         var lines: [String] = []
-        lines.append("Bridged-flytting: \(bridgedAvailable ? "tilgjengelig" : "MANGLER")")
+        let order = Movers.order(allowDrag: true)
+        lines.append("Bridged-flytting: \(!bridgedAvailable ? "MANGLER" : order.contains(.bridged) ? "tilgjengelig" : "blokkert av macOS (27.3 og nyere)")")
+        lines.append("Dock-flytting: \(SkyLightBridge.dockDragAvailable ? "tilgjengelig" : "MANGLER")")
+        lines.append("Rekkefølge: \(order.map { "\($0)" }.joined(separator: " → "))")
         lines.append("Tilgjengelighet: \(accessibilityTrusted ? "gitt" : "ikke gitt (trengs bare for reserve-flytting)")")
         lines.append("Skjermer: \(displaySet.title)")
         lines.append("Automatisk omorganisering av Spaces: \(autoRearrangeSpaces ? "PÅ – " + MissionControlSettings.warning : "av")")

@@ -16,6 +16,9 @@ final class WindowMemoryController: ObservableObject {
     @Published private(set) var automation: [String: PermissionState] = [:]
     @Published private(set) var notificationsAllowed = false
     @Published private(set) var isRestoring = false
+    /// True while a layout is being applied. Both switch desktops and use Dock's global drag state,
+    /// so a restore must not run at the same time (set by AppModel).
+    var isBusyElsewhere: () -> Bool = { false }
 
     private let store = WindowMemoryStore(directory: LayoutStore.defaultDirectory())
     private var memory = WindowMemory(file: WindowMemoryFile())
@@ -169,12 +172,12 @@ final class WindowMemoryController: ObservableObject {
     // MARK: - Restore / forget
 
     func restore(bundleID: String) {
-        guard !isRestoring, let app = memory.file.apps.first(where: { $0.bundleID == bundleID }),
+        guard !isRestoring, !isBusyElsewhere(), let app = memory.file.apps.first(where: { $0.bundleID == bundleID }),
               !app.pending.isEmpty else { return }
         isRestoring = true
         let docs = app.pending
         let restorer = WindowRestorer(spaces: spaces, windows: windowReader, opener: WorkspaceDocumentOpener(),
-                                      frames: AXFrameSetter(reader: windowReader), mover: BridgedMover(spaces: spaces),
+                                      frames: AXFrameSetter(reader: windowReader), mover: Movers.system(spaces: spaces, allowDrag: false),
                                       canReadWindows: { OfficePermissions.accessibility(prompt: false) })
         Task {
             let results = await Task.detached { await restorer.restore(docs, bundleID: bundleID) }.value

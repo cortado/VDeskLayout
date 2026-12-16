@@ -82,6 +82,9 @@ final class FakeMover: WindowMoving, @unchecked Sendable {
         spaces.setSpaces(ofWindow: window, [space.id])
         return .moved(.bridged)
     }
+    private var _finishCount = 0
+    var finishCount: Int { lock.withLock { _finishCount } }
+    func finish() async { lock.withLock { _finishCount += 1 } }
 }
 
 /// Launch behaviour per bundle ID: add an app (optionally after a delay, optionally without windows) or throw.

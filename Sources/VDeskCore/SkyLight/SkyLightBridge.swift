@@ -36,6 +36,7 @@ private typealias HotKeyValueFn = @convention(c) (Int32, UnsafeMutablePointer<UI
 private typealias HotKeyEnabledFn = @convention(c) (Int32) -> Bool
 private typealias SetHotKeyEnabledFn = @convention(c) (Int32, Bool) -> Int32
 private typealias AXWindowIDFn = @convention(c) (AXUIElement, UnsafeMutablePointer<UInt32>) -> AXError
+private typealias DockDragFn = @convention(c) (Int32, UInt32) -> Int32
 private typealias AXRemoteTokenFn = @convention(c) (CFData) -> Unmanaged<AXUIElement>?
 
 private typealias MsgSendObject = @convention(c) (UnsafeRawPointer, Selector) -> UnsafeRawPointer?
@@ -52,6 +53,7 @@ enum SkyLightBridge {
     private static let setHotKeyEnabledFn = resolve(["CGSSetSymbolicHotKeyEnabled", "SLSSetSymbolicHotKeyEnabled"], as: SetHotKeyEnabledFn.self)
     private static let axWindowIDFn = resolve(["_AXUIElementGetWindow"], as: AXWindowIDFn.self)
     private static let axRemoteTokenFn = resolve(["_AXUIElementCreateWithRemoteToken"], as: AXRemoteTokenFn.self)
+    private static let dockDragFn = resolve(["CoreDockSendDragWindowMessage"], as: DockDragFn.self)
 
     private static let bridgedClassName = "SLSBridgedMoveWindowsToManagedSpaceOperation"
     private static let performSelector = NSSelectorFromString("performWithWMBridgeDelegate")
@@ -75,6 +77,7 @@ enum SkyLightBridge {
             ("CGSSetSymbolicHotKeyEnabled", setHotKeyEnabledFn != nil),
             ("_AXUIElementGetWindow", axWindowIDFn != nil),
             ("_AXUIElementCreateWithRemoteToken", axRemoteTokenFn != nil),
+            ("CoreDockSendDragWindowMessage", dockDragFn != nil),
         ]
     }
 
@@ -127,6 +130,12 @@ enum SkyLightBridge {
         else { return nil }
         return (symbolic, keyCode, flags)
     }
+
+    static var dockDragAvailable: Bool { dockDragFn != nil }
+
+    /// Dock's window-drag state (HIServices): 1 = treat `window` as being dragged, so the next desktop
+    /// switch carries it along; 2 = clear. Must always be cleared, or trackpad desktop swipes stop working.
+    static func dockDragMessage(_ message: Int32, window: UInt32) { _ = dockDragFn?(message, window) }
 
     static func isHotKeyEnabled(_ symbolic: Int32) -> Bool { hotKeyEnabled?(symbolic) ?? false }
 

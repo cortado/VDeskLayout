@@ -84,6 +84,7 @@ struct SettingsView: View {
     @AppStorage(SettingKey.launchPolicy) private var launchPolicy = LaunchPolicy.ask.rawValue
     @AppStorage(SettingKey.allowDrag) private var allowDrag = true
     @AppStorage(SettingKey.restoreFrames) private var restoreFrames = true
+    @State private var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
     var body: some View {
         Form {
@@ -102,6 +103,16 @@ struct SettingsView: View {
 
             Toggle("Sett størrelse og posisjon", isOn: $restoreFrames)
             Text("Gir vinduene samme størrelse og plassering som da oppsettet ble lagret, når skjermene er de samme. Krever Tilgjengelighet. Oppsett lagret før versjon 2.0 må oppdateres én gang.")
+                .font(.caption).foregroundStyle(.secondary)
+
+            HStack {
+                Text((reduceMotion ? "✓ " : "") + "Reduser bevegelse (macOS): " + (reduceMotion ? "på" : "av"))
+                Spacer()
+                Button("Åpne innstillinger …") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.universalaccess?Seeing_Display")!)
+                }
+            }
+            Text("Fra macOS 27.3 ser du skjermen bytte skrivebord når vinduer flyttes. Med «Reduser bevegelse» på (Tilgjengelighet → Skjerm) toner byttene over i stedet for å skli. macOS lar ikke andre apper endre denne innstillingen.")
                 .font(.caption).foregroundStyle(.secondary)
 
             Toggle("Reserve-flytting med musetriks", isOn: $allowDrag)
@@ -135,7 +146,14 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear { memory.refreshPermissions() }
+        .onAppear {
+            memory.refreshPermissions()
+            reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(
+            for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)) { _ in
+            reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        }
         .frame(width: 460)
         .padding()
     }

@@ -61,7 +61,7 @@ struct MenuContent: View {
                 Button("Gjenopprett") { memory.restore(bundleID: app.bundleID) }
                 Button("Glem") { memory.forget(bundleID: app.bundleID) }
             }
-            .disabled(memory.isRestoring)
+            .disabled(memory.isRestoring || model.isApplying)
         }
         if memory.needsPermission {
             Button("Vindusminne trenger tillatelse …") { activate(); openSettings() }
@@ -86,7 +86,7 @@ struct MenuContent: View {
     private func layoutButton(_ layout: DeskLayout, suffix: String) -> some View {
         let mark = layout.id == model.file.lastAppliedID ? "✓ " : "    "
         return Button(mark + layout.name + suffix) { model.apply(layout) }
-            .disabled(model.isApplying)
+            .disabled(model.isApplying || memory.isRestoring)
     }
 
     private func activate() { NSApp.activate() }

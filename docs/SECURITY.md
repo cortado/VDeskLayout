@@ -1,6 +1,6 @@
 # Sikkerhetsrapport – VDeskLayout
 
-**Versjon:** 2.0.1 · **Dato:** 2026-12-11 · **Utarbeidet med:** Claude (Opus 5.5)
+**Versjon:** 2.1.0 · **Dato:** 2026-12-11 · **Utarbeidet med:** Claude (Opus 5.5)
 **Omfang:** all kode i dette repoet (`Sources/`, `App/`, `scripts/`).
 
 ## 1. Sammendrag
@@ -30,7 +30,8 @@ Alle private kall ligger i én fil: `Sources/VDeskCore/SkyLight/SkyLightBridge.s
 | `SLSCopyManagedDisplaySpaces` | Liste over skjermer og skrivebord | Nei (leser) |
 | `SLSCopySpacesForWindows` | Hvilket skrivebord et vindu er på | Nei (leser) |
 | `SLSGetActiveSpace` | Hvilket skrivebord som vises | Nei (leser) |
-| `SLSBridgedMoveWindowsToManagedSpaceOperation` + `performWithWMBridgeDelegate` | **Flytter et vindu til et annet skrivebord** (macOS 26.4+) | Ja – vindusplassering |
+| `SLSBridgedMoveWindowsToManagedSpaceOperation` + `performWithWMBridgeDelegate` | **Flytter et vindu til et annet skrivebord** (macOS 26.4–27.2; blokkert av Apple fra 27.3) | Ja – vindusplassering |
+| `CoreDockSendDragWindowMessage` (HIServices) | **Flytter et vindu fra 27.3:** ber Dock behandle vinduet som om det dras, slik at neste skrivebordsbytte tar det med. Tilstanden ryddes alltid etterpå (ellers slutter sveip på styreflaten å virke). | Ja – vindusplassering |
 | `CGSGetSymbolicHotKeyValue` / `CGSIsSymbolicHotKeyEnabled` / `CGSSetSymbolicHotKeyEnabled` | Leser og slår midlertidig på «Gå til skrivebord N» (kun reserve-flytting). Settes tilbake etter bruk. | Ja – midlertidig, gjenopprettes |
 | `_AXUIElementGetWindow` | Vindus-ID fra et tilgjengelighetselement | Nei |
 | `_AXUIElementCreateWithRemoteToken` | Finner vinduer på andre skrivebord, som `kAXWindowsAttribute` utelater (samme teknikk som AltTab). Bare vindusminnet. | Nei (leser) |
@@ -85,6 +86,7 @@ Treff på `system(` i samme søk er `Movers.system(...)` og `.font(.system(...))
 | Noen endrer `layouts.json` for å få appen til å starte et annet program | Krever skrivetilgang til brukerens hjemmemappe, som allerede gir full kontroll. Appen starter bare `.app`-pakker som LaunchServices finner for bundle-ID-en, og gjennom bekreftelsesdialogen (standardinnstilling). | Bekreftelse før oppstart er standard. Ingen vilkårlige stier eller argumenter. |
 | Ødelagt `layouts.json` (f.eks. håndredigert med skrivefeil) | Filen flyttes til `layouts.json.corrupt-<tid>` og overskrives aldri. Oppsettene leses fra `.bak`, og brukeren får beskjed om hvor filen ligger. | Testet (`corruptFileIsSetAsideAndReported`, `loadFallsBackToBackup`). |
 | Appen flytter vinduer brukeren ikke ba om | Appen gjør ingenting automatisk. Den rører bare apper som står i valgt oppsett. | Testet (`applyNeverTouchesAppsOutsideLayout`). |
+| Dock-ruten (fra 2.1) bytter skrivebord synlig og kan etterlate Dock i «drar vindu»-tilstand | Tilstanden ryddes på alle veier ut av en flytting; skjermen settes tilbake til startskrivebordet etter oppsettet. Snarveier som er av, slås på et øyeblikk og av igjen. | Ingen innstilling; reserve-flytting kan slås av. |
 | Reserve-flyttingen tar over mus og tastatur | Synlig, kortvarig, og bare når bridged feiler. Henter målvinduet fram og avbryter hvis et annet vindu eller en kontroll (fane, knapp, felt) ligger under gripepunktet, så andre apper aldri dras med. Skjermen settes tilbake på alle veier ut. | Innstilling «Reserve-flytting med musetriks». |
 | Noen endrer `window-memory.json` for å få appen til å åpne en annen fil | Krever skrivetilgang til hjemmemappen. Dokumentet åpnes bare i Word/Excel/PowerPoint (aldri i andre apper), og bare når brukeren trykker Gjenopprett. Office viser sine vanlige advarsler (makroer, beskyttet visning). | Åpning via LaunchServices med fast app, ingen kjøring av kode. |
 | Vindusminnet avslører hvilke dokumenter brukeren jobber med | Filen er lokal og bare lesbar for brukeren. | Av som standard; slettes når funksjonen slås av. |

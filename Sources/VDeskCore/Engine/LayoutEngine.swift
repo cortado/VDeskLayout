@@ -141,16 +141,38 @@ public struct LayoutEngine: Sendable {
         var results: [AppResult] = []
         var framed = 0
         let setter = plan.sameDisplays ? frames : nil
-        for planned in plan.toMove {
-            let (outcome, count) = await moveApp(planned, mode: mode, frames: setter)
-            results.append(AppResult(appName: planned.entry.appName, launched: false, outcome: outcome))
-            framed += count
+        // Running apps: all their moves in one interleaved run (fewer visible desktop switches), then frames.
+        let current = plan.toMove.map { movableWindows(of: $0.entry.bundleID) }
+        var moves: [(app: Int, window: UInt32, target: SpaceInfo)] = []
+        for (index, planned) in plan.toMove.enumerated() {
+            for (window, space) in current[index] {
+                let target = targetFor(window, planned, mode)
+                if space != target.id { moves.append((index, window.id, target)) }
+            }
+        }
+        var failures: [Int: String] = [:]
+        for move in MoveOrder.interleave(moves, key: { $0.target.id }) {
+            if case .failed(let reason) = await mover.move(window: move.window, to: move.target), failures[move.app] == nil {
+                failures[move.app] = reason
+            }
+        }
+        for (index, planned) in plan.toMove.enumerated() {
+            guard !current[index].isEmpty else {
+                results.append(AppResult(appName: planned.entry.appName, launched: false,
+                                         outcome: .skipped("Ingen synlige vinduer (minimert eller skjult)")))
+                continue
+            }
+            framed += setFrames(planned, windows: current[index], mode: mode, frames: setter)
+            results.append(AppResult(appName: planned.entry.appName, launched: false,
+                                     outcome: failures[index].map { .failed($0) } ?? .ok))
         }
         for planned in plan.toLaunch where selected.contains(planned.entry.bundleID) {
             let (result, count) = await launchAndMove(planned, mode: mode, frames: setter)
             results.append(result)
             framed += count
         }
+
+        await mover.finish()
 
         let bound = boundBundleIDs()
         let touched = plan.toMove + plan.toLaunch.filter { selected.contains($0.entry.bundleID) }
@@ -218,21 +240,30 @@ public struct LayoutEngine: Sendable {
         guard !windows.isEmpty else { return (.skipped("Ingen synlige vinduer (minimert eller skjult)"), 0) }
         var firstFailure: String?
         for (window, space) in windows {
-            let target = mode == .perWindow ? (planned.windowTargets[window.id] ?? planned.target) : planned.target
+            let target = targetFor(window, planned, mode)
             guard space != target.id else { continue }
             if case .failed(let reason) = await mover.move(window: window.id, to: target), firstFailure == nil {
                 firstFailure = reason
             }
         }
+        return (firstFailure.map { .failed($0) } ?? .ok, setFrames(planned, windows: windows, mode: mode, frames: frames))
+    }
+
+    private func targetFor(_ window: WindowInfo, _ planned: PlannedEntry, _ mode: WindowMode) -> SpaceInfo {
+        mode == .perWindow ? (planned.windowTargets[window.id] ?? planned.target) : planned.target
+    }
+
+    /// Sets saved frames (see `FrameAssignment`); returns how many windows were framed.
+    private func setFrames(_ planned: PlannedEntry, windows: [(window: WindowInfo, space: UInt64)],
+                           mode: WindowMode, frames: FrameSetting?) -> Int {
+        guard let frames else { return 0 }
+        let assigned = FrameAssignment.assign(entry: planned.entry, windows: windows.map(\.window), mode: mode)
         var framed = 0
-        if let frames {
-            let assigned = FrameAssignment.assign(entry: planned.entry, windows: windows.map(\.window), mode: mode)
-            for (window, _) in windows {
-                if let frame = assigned[window.id], frames.setFrame(frame.rect, window: window.id, pid: window.pid) {
-                    framed += 1
-                }
+        for (window, _) in windows {
+            if let frame = assigned[window.id], frames.setFrame(frame.rect, window: window.id, pid: window.pid) {
+                framed += 1
             }
         }
-        return (firstFailure.map { .failed($0) } ?? .ok, framed)
+        return framed
     }
 }

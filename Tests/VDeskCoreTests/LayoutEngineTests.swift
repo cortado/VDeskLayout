@@ -321,4 +321,26 @@ import Testing
         #expect(frames.calls.map(\.window) == [1])
         #expect(summary.framedCount == 1)
     }
+
+    @Test func applyFinishesMoverOnce() async {
+        fake.addApp(pid: 1, bundleID: "a", name: "A", windows: [(1, [101])])
+        let mover = FakeMover(spaces: fake)
+        let e = engine(mover: mover, launcher: FakeLauncher(spaces: fake))
+        _ = await e.apply(e.plan(layout([entry("a", "A", desktop: 3)])), launch: [])
+        #expect(mover.finishCount == 1)
+    }
+
+    @Test func applyInterleavesMovesAcrossApps() async {
+        fake.addApp(pid: 1, bundleID: "a", name: "A", windows: [(1, [101]), (2, [101])])
+        fake.addApp(pid: 2, bundleID: "b", name: "B", windows: [(3, [101]), (4, [101])])
+        let mover = FakeMover(spaces: fake)
+        mover.failing = [4]
+        let e = engine(mover: mover, launcher: FakeLauncher(spaces: fake))
+        let summary = await e.apply(e.plan(layout([entry("a", "A", desktop: 3), entry("b", "B", desktop: 4)])),
+                                    launch: [], mode: .wholeApp)
+        #expect(mover.calls.map(\.space) == [103, 104, 103, 104])
+        #expect(summary.results.map(\.appName) == ["A", "B"])
+        #expect(summary.results[0].outcome == .ok)
+        #expect(summary.results[1].outcome == .failed("stub-feil"))
+    }
 }

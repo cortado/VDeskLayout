@@ -81,3 +81,20 @@ Funn: dialogene viste tomt standardikon. Rettet: app-ikon fra menylinjesymbolet 
 - **Test 27 bestått:** samme oppsett på annen skjerm: alle 22 flyttet, «Størrelse ikke satt: annen skjerm».
 - **Test 28 bestått:** innstillingen av gir «Størrelse ikke satt: slått av i Innstillinger».
 - **Test 23 bestått:** vindusminne av → window-memory.json og .bak slettet, oppsett urørt. Hele sjekklisten 19–28 er nå bestått.
+
+## macOS 27.3: bridged blokkert, Dock-ruten (2026-12-16)
+
+- Etter oppdatering til macOS 27.3 (26C62) feilet 16 av 18 flyttinger i «49 jobb m/dev». Systemloggen viste 38 linjer «Rejecting bridged window management operation SLSBridgedMoveWindowsToManagedSpaceOperation from (2954) VDeskLayout» fra WindowManager.
+- Prøve (eget testprogram): Notater-vindu skrivebord 1 → 2 på 401 ms og 2 → 1 på 351 ms med `CoreDockSendDragWindowMessage` + Ctrl+tall. SIP på, snarveier av (slått på et øyeblikk).
+- `vdesk move com.apple.Notes 2` / `1` med `DockMover`: begge `moved(dock)`, og skjermen gikk tilbake til startskrivebordet. Hele kommandoen tok 0,7 s.
+- Tester: 139 grønne.
+- Gjennomgang (uavhengig): bekymring for vindu på et skjult tredje skrivebord avkreftet på maskinen. Notater lå på 3, du på 1, flyttet til 2: `moved(dock)`.
+- Rettet etter gjennomgangen:
+  - hver skjerm settes tilbake, fokusert skjerm sist
+  - start fra fullskjerm henter fram appen igjen
+  - «målet vises allerede» sjekkes per skjerm
+  - flytting mellom skjermer feiler raskt og går til reserve
+  - oppsett og gjenoppretting kan ikke kjøre samtidig
+  - avbrudd stopper ventesløyfen
+- 143 tester grønne.
+- **Rune 2026-12-16, «49 jobb m/dev» på pulten med 2.1.0:** 17 flyttet, 0 feilet, 1 hoppet over (Copilot minimert). 16 vinduer fikk størrelse og posisjon. Han var tilbake på startskrivebordet, og sveip på styreflaten virket etterpå. Før rettingen samme dag: 2 flyttet, 16 feilet.

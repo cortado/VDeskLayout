@@ -59,6 +59,7 @@ public struct WindowRestorer: Sendable {
             let outcome = await restore(doc, bundleID: bundleID, used: &used)
             results.append(RestoreResult(name: doc.name, outcome: outcome))
         }
+        await mover.finish()
         return results
     }
 
